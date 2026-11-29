@@ -80,6 +80,7 @@ ol{list-style:none;margin:0;padding:0}
   </form>
 </header>
 <main id="v" aria-live="polite"></main>
+<p style="text-align:center;font-size:13px;color:var(--mute);margin:0 0 24px">Next bus v2 · live data from TfL</p>
 <script>
 {
 const API='https://api.tfl.gov.uk', BUS='NaptanPublicBusCoachTram', KEY='nextbus.saved.v1';
@@ -91,7 +92,16 @@ try{saved=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){}
 const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(saved))}catch(e){}};
 saved.forEach(s=>info.set(s.id,s));
 
-async function get(p){const r=await fetch(API+p);if(!r.ok)throw new Error('TfL said '+r.status);return r.json()}
+async function get1(p){const c=new AbortController(),t=setTimeout(()=>c.abort(),12000);
+  try{const r=await fetch(API+p,{signal:c.signal,cache:'no-store'});
+    if(r.status===429)throw new Error('TfL is rate-limiting this connection (429). Give it a minute.');
+    if(!r.ok)throw new Error('TfL replied with error '+r.status+'.');
+    return await r.json()}
+  catch(e){if(e.name==='AbortError')throw new Error('TfL took too long to answer (timed out after 12s).');
+    if(e instanceof TypeError)throw new Error('Your phone couldn\u2019t connect to api.tfl.gov.uk. A content blocker, VPN, iCloud Private Relay or DNS filter may be blocking it. ('+e.message+')');
+    throw e}
+  finally{clearTimeout(t)}}
+async function get(p){try{return await get1(p)}catch(e){await new Promise(r=>setTimeout(r,1500));return get1(p)}}
 const prop=(s,k)=>(s.additionalProperties||[]).find(p=>p.key===k)?.value||'';
 const letterOf=s=>{const l=(s.stopLetter||'').trim();return /^[A-Z0-9]{1,3}$/i.test(l)?l.toUpperCase():''};
 const toInfo=s=>({id:s.naptanId||s.id,name:s.commonName||s.name,letter:letterOf(s),towards:prop(s,'Towards')||s.towards||''});
@@ -115,7 +125,7 @@ function home(){
     const el=document.getElementById('p-'+s.id);if(!el)return;
     try{const a=live(await get(`/StopPoint/${encodeURIComponent(s.id)}/Arrivals`)).slice(0,4);
       el.innerHTML=a.length?a.map(x=>{const w=when(x);return `<span><span class="badge">${esc(x.lineName)}</span>${w==='Due'?'<b>Due</b>':`${w} min`}</span>`}).join(''):'<span class="muted">No buses due</span>'}
-    catch(e){el.innerHTML='<span class="muted">Live times unavailable</span>'}});
+    catch(e){el.innerHTML='<span class="muted">Live times unavailable: '+esc(e.message)+'</span>'}});
   load();every(load,30000);
 }
 
