@@ -132,6 +132,11 @@ button.conf::before{content:"?";font-size:11px;margin-right:4px;opacity:.7}
 .sec{display:flex;align-items:center;gap:10px;margin:22px 0 4px}.sec h2{margin:0}
 .sec .ic{flex:none;width:30px;height:30px;border-radius:8px;display:grid;place-items:center;background:var(--card);font-weight:800}
 .secsub{margin:0 0 10px;font-size:15px;color:var(--mute)}
+.smap{margin:0 0 12px}.smap svg{display:block;width:100%;height:auto;max-height:260px}
+.smap figcaption{font-size:13px;color:var(--mute);margin-top:6px}
+.dir{flex:none;margin-left:auto;align-self:center;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--bg);color:var(--red)}
+.card .dist+.dir,.card .dir+.dist{margin-left:8px}
+.flag.place{background:var(--ink);color:var(--bg);display:grid;place-items:center}
 footer{max-width:720px;margin:0 auto;padding:4px max(4vw,14px) calc(env(safe-area-inset-bottom) + 28px);font-size:13px;color:var(--mute);text-align:center}
 footer a{color:inherit}
 @media(max-width:350px){.near span{display:none}}
@@ -147,7 +152,7 @@ footer a{color:inherit}
   <p class="hint">Type where you're going to plan a trip, or a stop or road name to see live times there.</p>
 </header>
 <main id="v" aria-live="polite"></main>
-<footer>Next bus v3.6 · live times from TfL · vehicle facts from <a href="http://www.londonbusroutes.net/details.htm" id="lbr">londonbusroutes.net</a> · places from OpenStreetMap</footer>
+<footer>Next bus v3.7 · live times from TfL · vehicle facts from <a href="http://www.londonbusroutes.net/details.htm" id="lbr">londonbusroutes.net</a> · places from OpenStreetMap</footer>
 <script>
 {
 const API='https://api.tfl.gov.uk', BUS='NaptanPublicBusCoachTram';
@@ -176,7 +181,7 @@ const soft=p=>p.catch(()=>null);
 /* ---------- small helpers ---------- */
 const prop=(s,k)=>(s.additionalProperties||[]).find(p=>p.key===k)?.value||'';
 const letterOf=s=>{const l=String(s.stopLetter||s.platformName||'').trim();return /^[A-Z0-9]{1,3}$/i.test(l)?l.toUpperCase():''};
-const toInfo=s=>({id:s.naptanId||s.individualStopId||s.id,name:s.commonName||s.name,letter:letterOf(s),towards:prop(s,'Towards')||s.towards||''});
+const toInfo=s=>({id:s.naptanId||s.individualStopId||s.id,name:s.commonName||s.name,letter:letterOf(s),towards:prop(s,'Towards')||s.towards||'',lat:s.lat,lon:s.lon,compass:prop(s,'CompassPoint')});
 const flag=s=>s&&s.letter?`<span class="flag">${esc(s.letter)}</span>`:`<span class="flag blank"></span>`;
 const secs=a=>(new Date(a.expectedArrival)-Date.now())/1000;
 const when=a=>{const s=secs(a);return s<60?'Due':Math.floor(s/60)};
@@ -219,6 +224,29 @@ function busIcons(line){const r=routes[String(line).toUpperCase()];if(!r)return'
   const d=r.deck==='double'?'Double decker':r.deck==='single'?'Single decker':'';
   const pc=r.power==='electric'?'el':r.power==='hybrid'?'hy':'ds';
   return `<span class="ico" title="${esc(busType(line))}">${d?`<span role="img" aria-label="${d}">${ICON[r.deck]}</span>`:''}<span class="pw ${pc}" role="img" aria-label="${esc(r.power)}">${ICON[r.power]||''}</span></span>`}
+const DEG={N:0,NE:45,E:90,SE:135,S:180,SW:225,W:270,NW:315},DIRW={N:'north',NE:'north-east',E:'east',SE:'south-east',S:'south',SW:'south-west',W:'west',NW:'north-west'};
+const arrow=c=>c in DEG?`<span class="dir" title="Buses head ${DIRW[c]}"><svg viewBox="0 0 24 24" width="22" height="22" style="transform:rotate(${DEG[c]}deg)" aria-hidden="true"><path d="M12 3 19 19 12 15 5 19Z" fill="currentColor"/></svg></span>`:'';
+function stopMap(stops,pin){
+  const pts=stops.filter(s=>s.lat!=null);if(!pts.length)return'';
+  const W=340,H=210,P=34,lat0=pts.reduce((a,s)=>a+s.lat,0)/pts.length,cl=Math.cos(lat0*Math.PI/180);
+  const xy=(la,lo)=>({x:(lo-pts[0].lon)*111320*cl,y:(la-pts[0].lat)*110540});
+  const items=pts.map(s=>({s,...xy(s.lat,s.lon)}));
+  const extra=[];if(pin&&pin.lat!=null)extra.push({k:'pin',label:pin.label,...xy(+pin.lat,+pin.lon)});
+  if(here){const u=xy(here.lat,here.lon);if(Math.hypot(u.x,u.y)<1500)extra.push({k:'you',...u})}
+  const all=[...items,...extra],xs=all.map(a=>a.x),ys=all.map(a=>a.y);
+  const cx=(Math.min(...xs)+Math.max(...xs))/2,cy=(Math.min(...ys)+Math.max(...ys))/2;
+  const sc=Math.min(1.6,(W-2*P)/Math.max(1,Math.max(...xs)-Math.min(...xs)),(H-2*P)/Math.max(1,Math.max(...ys)-Math.min(...ys)));
+  all.forEach(a=>{a.X=W/2+(a.x-cx)*sc;a.Y=H/2-(a.y-cy)*sc});
+  for(let it=0;it<40;it++)for(let i=0;i<all.length;i++)for(let j=i+1;j<all.length;j++){const a=all[i],b=all[j],dx=b.X-a.X,dy=b.Y-a.Y,d=Math.hypot(dx,dy)||.1;
+    if(d<34){const m=(34-d)/2,ux=dx/d,uy=dy/d;a.X-=ux*m;a.Y-=uy*m;b.X+=ux*m;b.Y+=uy*m}}
+  all.forEach(a=>{a.X=Math.max(18,Math.min(W-18,a.X));a.Y=Math.max(20,Math.min(H-16,a.Y))});
+  let m=100;while(m*sc<40)m*=2;while(m*sc>110&&m>25)m/=2;
+  const g=items.map(a=>{const d=DEG[a.s.compass];return `<a href="#stop/${esc(a.s.id)}" aria-label="${esc(a.s.name)}${a.s.letter?' stop '+esc(a.s.letter):''}${a.s.towards?', towards '+esc(a.s.towards):''}"><g transform="translate(${a.X.toFixed(1)},${a.Y.toFixed(1)})">${d!=null?`<g transform="rotate(${d})"><path d="M0,-27 L7,-15 L-7,-15Z" style="fill:var(--red)"/></g>`:''}<circle r="13" style="fill:var(--red);stroke:var(--bg);stroke-width:2"/><text y="5" text-anchor="middle" style="fill:#fff;font:800 ${a.s.letter.length>1?11:14}px Archivo,sans-serif">${esc(a.s.letter||'•')}</text></g></a>`}).join('');
+  const ex=extra.map(a=>a.k==='pin'?`<g transform="translate(${a.X.toFixed(1)},${a.Y.toFixed(1)})"><path d="M0,0 C-9,-12 -9,-24 0,-24 C9,-24 9,-12 0,0Z" style="fill:var(--ink)"/><circle cy="-16" r="3.2" style="fill:var(--bg)"/></g>`:`<g transform="translate(${a.X.toFixed(1)},${a.Y.toFixed(1)})"><circle r="9" style="fill:#2f7de1;opacity:.25"/><circle r="5" style="fill:#2f7de1;stroke:#fff;stroke-width:2"/></g>`).join('');
+  return `<figure class="smap"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Map of the stops, arrows show which way buses go"><rect width="${W}" height="${H}" rx="14" style="fill:var(--card)"/>
+    <g style="font:700 12px 'Atkinson Hyperlegible',sans-serif;fill:var(--mute)"><path d="M${W-20},16 l5,12 -5,-3 -5,3z" style="fill:var(--mute)"/><text x="${W-20}" y="42" text-anchor="middle">N</text>
+    <path d="M14,${H-14} h${(m*sc).toFixed(1)}" style="stroke:var(--mute);stroke-width:2"/><text x="14" y="${H-20}">${m} m</text></g>${ex}${g}</svg>
+    <figcaption>Arrows show which way buses go from each stop.${extra.some(a=>a.k==='pin')?' Black pin: '+esc(pin.label)+'.':''}${extra.some(a=>a.k==='you')?' Blue dot: you.':''} Tap a stop for its live times.</figcaption></figure>`}
 const walkLink=s=>s&&s.lat?`https://www.google.com/maps/dir/?api=1&destination=${(+s.lat).toFixed(6)},${(+s.lon).toFixed(6)}&travelmode=walking`:'';
 
 /* where am I? */
@@ -289,12 +317,14 @@ async function whereTo(q,mode='to'){
     let sm=(stops?.matches||[]).map(m=>{const s=toInfo(m);info.set(s.id,s);return s}),nearTo='';
     if(mode==='to'&&!sm.length&&ps[0]){const d=await soft(get(`/StopPoint?lat=${(+ps[0].lat).toFixed(5)}&lon=${(+ps[0].lon).toFixed(5)}&stopTypes=${BUS}&radius=300&modes=bus`));
       sm=(d?.stopPoints||[]).filter(s=>(s.lines||[]).length).sort((a,b)=>a.distance-b.distance).slice(0,6).map(s=>{const i=toInfo(s);info.set(i.id,i);return {...i,distance:s.distance}});nearTo=ps[0].label}
+    if(sm.length&&sm.some(s=>!s.compass)){const d=await soft(get(`/StopPoint/${sm.slice(0,8).map(s=>encodeURIComponent(s.id)).join(',')}`));
+      [].concat(d||[]).forEach(x=>{const s=sm.find(y=>y.id===x.naptanId);if(s){s.lat=x.lat;s.lon=x.lon;s.compass=prop(x,'CompassPoint');if(!s.letter)s.letter=letterOf(x);if(!s.towards)s.towards=prop(x,'Towards')}})}
     const n=x=>String(x||'').toLowerCase().replace(/[^a-z0-9]/g,''),qq=n(q);
     const stopFirst=mode==='to'&&sm.length&&(sm.some(s=>n(s.name).startsWith(qq))||(nearTo&&ps[0]&&ps[0].road));
     const placesHtml=mode==='to'?`<div class="sec"><span class="ic">\u2192</span><h2>Go to a place</h2></div><p class="secsub">Plan a trip: when to leave and which bus.</p>`:`<h2>Where are you starting from?</h2>`;
-    const P=placesHtml+(ps.length?ps.map((p,i)=>`<a class="card" href="#" data-p="${i}"><span class="flag pin">\u25cf</span><div><div class="sname">${esc(p.label)}</div><div class="sub">${esc(p.sub)}</div></div></a>`).join(''):`<div class="empty"><p>No places found for \u201c${esc(q)}\u201d.</p></div>`);
-    const S=sm.length?`<div class="sec"><span class="ic" style="background:var(--red);color:#fff">\u25cf</span><h2>${nearTo?'Bus stops near '+esc(nearTo):'Bus stops'}</h2></div><p class="secsub">See live times at a stop. Each direction is a separate stop.</p>`+sm.map(i=>`<a class="card" href="#stop/${esc(i.id)}">${flag(i)}<div><div class="sname">${esc(i.name)}</div>${i.towards?`<div class="sub">towards ${esc(i.towards)}</div>`:''}</div>${i.distance!=null?`<span class="dist">${Math.round(i.distance)} m</span>`:''}</a>`).join(''):'';
-    v.innerHTML=back+(stopFirst?S+P:P+S);
+    const P=placesHtml+(ps.length?ps.map((p,i)=>`<a class="card" href="#" data-p="${i}"><span class="flag place"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 22s-7-6.6-7-12a7 7 0 0 1 14 0c0 5.4-7 12-7 12z" fill="currentColor"/><circle cx="12" cy="10" r="2.6" style="fill:var(--ink)"/></svg></span><div><div class="sname">${esc(p.label)}</div><div class="sub">${esc(p.sub)}</div></div></a>`).join(''):`<div class="empty"><p>No places found for \u201c${esc(q)}\u201d.</p></div>`);
+    const S=sm.length?`<div class="sec"><span class="ic" style="background:var(--red);color:#fff">\u25cf</span><h2>${nearTo?'Bus stops near '+esc(nearTo):'Bus stops'}</h2></div><p class="secsub">See live times at a stop. Each direction is a separate stop.</p>`+stopMap(sm.slice(0,8),nearTo?ps[0]:null)+sm.map(i=>`<a class="card" href="#stop/${esc(i.id)}">${flag(i)}<div><div class="sname">${esc(i.name)}</div>${i.towards?`<div class="sub">towards ${esc(i.towards)}</div>`:''}</div>${i.distance!=null?`<span class="dist">${Math.round(i.distance)} m</span>`:''}${arrow(i.compass)}</a>`).join(''):'';
+    v.innerHTML=back+P+S;
     v.querySelectorAll('[data-p]').forEach(a=>a.onclick=e=>{e.preventDefault();const p=ps[+a.dataset.p];
       if(mode==='to')pend={to:p};else if(pend)pend.from={...p,here:false};
       location.hash==='#go/new'?route():location.hash='go/new'})}
@@ -380,7 +410,7 @@ async function lineView(b,stopArr){
 }
 
 /* ---------- stops near me, and one stop's board ---------- */
-function list(title,stops){v.innerHTML=back+`<h2>${esc(title)}</h2>`+(stops.length?stops.map(s=>`<a class="card" href="#stop/${esc(s.id)}">${flag(s)}<div><div class="sname">${esc(s.name)}</div>${s.towards?`<div class="sub">towards ${esc(s.towards)}</div>`:''}</div>${s.distance!=null?`<span class="dist">${Math.round(s.distance)} m</span>`:''}</a>`).join(''):'<div class="empty"><p>No bus stops found nearby.</p></div>')}
+function list(title,stops){v.innerHTML=back+`<h2>${esc(title)}</h2>`+(stops.length?stopMap(stops.slice(0,8),null)+stops.map(s=>`<a class="card" href="#stop/${esc(s.id)}">${flag(s)}<div><div class="sname">${esc(s.name)}</div>${s.towards?`<div class="sub">towards ${esc(s.towards)}</div>`:''}</div>${s.distance!=null?`<span class="dist">${Math.round(s.distance)} m</span>`:''}${arrow(s.compass)}</a>`).join(''):'<div class="empty"><p>No bus stops found nearby.</p></div>')}
 async function near(){
   v.innerHTML='<p class="muted">Finding where you are…</p>';
   try{const c=await locate();v.innerHTML='<p class="muted">Looking for stops nearby…</p>';
