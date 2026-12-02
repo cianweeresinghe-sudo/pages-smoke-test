@@ -128,6 +128,10 @@ button.conf::before{content:"?";font-size:11px;margin-right:4px;opacity:.7}
 .opt.pick:focus-visible{outline:3px solid #ffd23f}
 .opt.pick:active{transform:scale(.99)}
 .opt .rt::after{content:"\203A";display:block;font:800 22px/1 Archivo,sans-serif;color:var(--mute);margin-top:6px}
+.hint{max-width:720px;margin:10px auto 0;font-size:14px;line-height:1.35;color:#fff;opacity:.9}
+.sec{display:flex;align-items:center;gap:10px;margin:22px 0 4px}.sec h2{margin:0}
+.sec .ic{flex:none;width:30px;height:30px;border-radius:8px;display:grid;place-items:center;background:var(--card);font-weight:800}
+.secsub{margin:0 0 10px;font-size:15px;color:var(--mute)}
 footer{max-width:720px;margin:0 auto;padding:4px max(4vw,14px) calc(env(safe-area-inset-bottom) + 28px);font-size:13px;color:var(--mute);text-align:center}
 footer a{color:inherit}
 @media(max-width:350px){.near span{display:none}}
@@ -137,12 +141,13 @@ footer a{color:inherit}
 <header>
   <div class="top"><h1><a href="#">Next bus</a></h1></div>
   <form id="f" role="search">
-    <input id="q" type="search" placeholder="Where to?" autocomplete="off" aria-label="Where are you going?">
+    <input id="q" type="search" placeholder="A place, or a bus stop" autocomplete="off" aria-label="Search for a place to go, or a bus stop to check">
     <button type="button" class="near" id="nearBtn" aria-label="Stops near me">◎ <span>Stops</span></button>
   </form>
+  <p class="hint">Type where you're going to plan a trip, or a stop or road name to see live times there.</p>
 </header>
 <main id="v" aria-live="polite"></main>
-<footer>Next bus v3.5 · live times from TfL · vehicle facts from <a href="http://www.londonbusroutes.net/details.htm" id="lbr">londonbusroutes.net</a> · places from OpenStreetMap</footer>
+<footer>Next bus v3.6 · live times from TfL · vehicle facts from <a href="http://www.londonbusroutes.net/details.htm" id="lbr">londonbusroutes.net</a> · places from OpenStreetMap</footer>
 <script>
 {
 const API='https://api.tfl.gov.uk', BUS='NaptanPublicBusCoachTram';
@@ -228,8 +233,8 @@ async function places(q){
   const [ph,no]=await Promise.all([
     soft(fetchJ(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=6&lat=${c.lat}&lon=${c.lon}&bbox=${box}`,7000)),
     soft(fetchJ(`https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(q)}&format=jsonv2&limit=6&countrycodes=gb&viewbox=${box}&bounded=1`,7000))]);
-  (ph?.features||[]).forEach(f=>{const p=f.properties;out.push({label:p.name||p.street||q,sub:[p.housenumber&&p.street?p.housenumber+' '+p.street:p.street,p.district||p.city].filter(x=>x&&x!==p.name).join(', '),lat:f.geometry.coordinates[1],lon:f.geometry.coordinates[0]})});
-  (no||[]).forEach(r=>{const parts=r.display_name.split(', ');out.push({label:r.name||parts[0],sub:parts.slice(r.name?1:1,4).join(', '),lat:+r.lat,lon:+r.lon})});
+  (ph?.features||[]).forEach(f=>{const p=f.properties;out.push({label:p.name||p.street||q,sub:[p.housenumber&&p.street?p.housenumber+' '+p.street:p.street,p.district||p.city].filter(x=>x&&x!==p.name).join(', '),lat:f.geometry.coordinates[1],lon:f.geometry.coordinates[0],road:p.osm_key==='highway'})});
+  (no||[]).forEach(r=>{const parts=r.display_name.split(', ');out.push({label:r.name||parts[0],sub:parts.slice(r.name?1:1,4).join(', '),lat:+r.lat,lon:+r.lon,road:r.category==='highway'})});
   const seen=[];return out.filter(p=>{const dup=seen.some(s=>s.label===p.label&&Math.abs(s.lat-p.lat)<.002&&Math.abs(s.lon-p.lon)<.003);seen.push(p);return !dup}).slice(0,8)}
 
 /* ---------- journey planning: direct buses only, merged by boarding stop ---------- */
@@ -261,7 +266,7 @@ const leaveTxt=x=>x.leave<0?{n:'Run',u:'',cls:'run'}:x.leave<60?{n:'Now',u:'',cl
 function home(){
   const js=journeys.map(j=>`<a class="card" href="#go/${esc(j.id)}"><span class="flag pin">➜</span><div style="flex:1"><div class="sname">${esc(j.from.label)} → ${esc(j.to.label)}</div><div id="j-${esc(j.id)}"><span class="muted">Checking buses…</span></div></div></a>`).join('');
   const ss=saved.map(s=>`<a class="card" href="#stop/${esc(s.id)}">${flag(s)}<div><div class="sname">${esc(s.name)}</div>${s.towards?`<div class="sub">towards ${esc(s.towards)}</div>`:''}<div class="peek" id="p-${esc(s.id)}"><span class="muted">Loading…</span></div></div></a>`).join('');
-  v.innerHTML=(js||ss?'':`<div class="empty"><h2>Where are you going?</h2><p>Type a place, a postcode or a station in <b>Where to?</b> and Next bus will tell you when to leave, which bus to catch, and where it is right now.</p><p class="muted">Save a trip like Home → Bromley South and it lives here. Or tap <b>Stops</b> to see the stops around you.</p></div>`)
+  v.innerHTML=(js||ss?'':`<div class="empty"><h2>Search does two things</h2><p><b>Going somewhere?</b> Type a place, postcode or station and Next bus tells you when to leave, which bus to catch, and where it is right now.</p><p><b>Checking a stop?</b> Type the stop or road name, like \u201cBromley South\u201d or \u201cBromley North\u201d, and pick it under <b>Bus stops</b> to see live times there.</p><p class="muted">Star a stop or save a trip and it lives on this screen. <b>Stops</b> shows the stops around you.</p></div>`)
     +(js?`<h2>Your journeys</h2>${js}`:'')+(ss?`<h2>Your stops</h2>${ss}`:'')+(js||ss?`<p class="muted"><span class="pulse"></span>Live · refreshes every 30 seconds</p>`:'');
   const tick=()=>{
     journeys.forEach(async j=>{const el=$('j-'+j.id);if(!el)return;
@@ -280,10 +285,16 @@ function home(){
 async function whereTo(q,mode='to'){
   $('q').value=mode==='to'?q:'';
   v.innerHTML=back+'<p class="muted">Looking that up…</p>';
-  try{const [ps,stops]=await Promise.all([places(q),mode==='to'?soft(get(`/StopPoint/Search/${encodeURIComponent(q)}?modes=bus&maxResults=4`)):null]);
-    window._ps=ps;
-    v.innerHTML=back+`<h2>${mode==='to'?'Where to?':'Where are you starting from?'}</h2>`+(ps.length?ps.map((p,i)=>`<a class="card" href="#" data-p="${i}"><span class="flag pin">●</span><div><div class="sname">${esc(p.label)}</div><div class="sub">${esc(p.sub)}</div></div></a>`).join(''):`<div class="empty"><p>Nothing found for “${esc(q)}”. Try a postcode, a station or a road name.</p></div>`)
-      +((stops?.matches||[]).length?`<h2>Or check a stop's board</h2>`+stops.matches.map(m=>{const i=toInfo(m);info.set(i.id,i);return `<a class="card" href="#stop/${esc(i.id)}">${flag(i)}<div><div class="sname">${esc(i.name)}</div>${i.towards?`<div class="sub">towards ${esc(i.towards)}</div>`:''}</div></a>`}).join(''):'');
+  try{const [ps,stops]=await Promise.all([places(q),mode==='to'?soft(get(`/StopPoint/Search/${encodeURIComponent(q)}?modes=bus&maxResults=8`)):null]);
+    let sm=(stops?.matches||[]).map(m=>{const s=toInfo(m);info.set(s.id,s);return s}),nearTo='';
+    if(mode==='to'&&!sm.length&&ps[0]){const d=await soft(get(`/StopPoint?lat=${(+ps[0].lat).toFixed(5)}&lon=${(+ps[0].lon).toFixed(5)}&stopTypes=${BUS}&radius=300&modes=bus`));
+      sm=(d?.stopPoints||[]).filter(s=>(s.lines||[]).length).sort((a,b)=>a.distance-b.distance).slice(0,6).map(s=>{const i=toInfo(s);info.set(i.id,i);return {...i,distance:s.distance}});nearTo=ps[0].label}
+    const n=x=>String(x||'').toLowerCase().replace(/[^a-z0-9]/g,''),qq=n(q);
+    const stopFirst=mode==='to'&&sm.length&&(sm.some(s=>n(s.name).startsWith(qq))||(nearTo&&ps[0]&&ps[0].road));
+    const placesHtml=mode==='to'?`<div class="sec"><span class="ic">\u2192</span><h2>Go to a place</h2></div><p class="secsub">Plan a trip: when to leave and which bus.</p>`:`<h2>Where are you starting from?</h2>`;
+    const P=placesHtml+(ps.length?ps.map((p,i)=>`<a class="card" href="#" data-p="${i}"><span class="flag pin">\u25cf</span><div><div class="sname">${esc(p.label)}</div><div class="sub">${esc(p.sub)}</div></div></a>`).join(''):`<div class="empty"><p>No places found for \u201c${esc(q)}\u201d.</p></div>`);
+    const S=sm.length?`<div class="sec"><span class="ic" style="background:var(--red);color:#fff">\u25cf</span><h2>${nearTo?'Bus stops near '+esc(nearTo):'Bus stops'}</h2></div><p class="secsub">See live times at a stop. Each direction is a separate stop.</p>`+sm.map(i=>`<a class="card" href="#stop/${esc(i.id)}">${flag(i)}<div><div class="sname">${esc(i.name)}</div>${i.towards?`<div class="sub">towards ${esc(i.towards)}</div>`:''}</div>${i.distance!=null?`<span class="dist">${Math.round(i.distance)} m</span>`:''}</a>`).join(''):'';
+    v.innerHTML=back+(stopFirst?S+P:P+S);
     v.querySelectorAll('[data-p]').forEach(a=>a.onclick=e=>{e.preventDefault();const p=ps[+a.dataset.p];
       if(mode==='to')pend={to:p};else if(pend)pend.from={...p,here:false};
       location.hash==='#go/new'?route():location.hash='go/new'})}
