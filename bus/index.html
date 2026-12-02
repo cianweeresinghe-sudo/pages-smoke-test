@@ -123,6 +123,11 @@ button.conf::before{content:"?";font-size:11px;margin-right:4px;opacity:.7}
 .lvs.dest::before{left:-29px;width:16px;height:16px;border-radius:4px;border:0;background:var(--ink)}
 .lvride{position:relative;min-height:54px;display:flex;align-items:center;font-size:15px;color:var(--red);font-weight:700}
 .lvride::before{content:"";position:absolute;left:-21px;top:-12px;bottom:-12px;width:4px;background:var(--red)}
+.opt.pick{cursor:pointer;border-radius:12px;padding-inline:8px;margin-inline:-8px}
+.opt.pick:hover,.opt.pick:focus-visible{background:var(--card)}
+.opt.pick:focus-visible{outline:3px solid #ffd23f}
+.opt.pick:active{transform:scale(.99)}
+.opt .rt::after{content:"\203A";display:block;font:800 22px/1 Archivo,sans-serif;color:var(--mute);margin-top:6px}
 footer{max-width:720px;margin:0 auto;padding:4px max(4vw,14px) calc(env(safe-area-inset-bottom) + 28px);font-size:13px;color:var(--mute);text-align:center}
 footer a{color:inherit}
 @media(max-width:350px){.near span{display:none}}
@@ -137,7 +142,7 @@ footer a{color:inherit}
   </form>
 </header>
 <main id="v" aria-live="polite"></main>
-<footer>Next bus v3.4 · live times from TfL · vehicle facts from <a href="http://www.londonbusroutes.net/details.htm" id="lbr">londonbusroutes.net</a> · places from OpenStreetMap</footer>
+<footer>Next bus v3.5 · live times from TfL · vehicle facts from <a href="http://www.londonbusroutes.net/details.htm" id="lbr">londonbusroutes.net</a> · places from OpenStreetMap</footer>
 <script>
 {
 const API='https://api.tfl.gov.uk', BUS='NaptanPublicBusCoachTram';
@@ -146,7 +151,7 @@ const v=document.getElementById('v'), $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const load=k=>{try{return JSON.parse(localStorage.getItem(k)||'[]')}catch(e){return[]}};
 const keep=(k,x)=>{try{localStorage.setItem(k,JSON.stringify(x))}catch(e){}};
-const sticky=new Map();
+const sticky=new Map(),pinned=new Map();
 let saved=load(KS), journeys=load(KJ), routes={}, timers=[], here=null, pend=null, filter=null;
 const info=new Map(); saved.forEach(s=>info.set(s.id,s));
 const hist=new Map(), seqCache=new Map();
@@ -311,23 +316,30 @@ async function go(id){
     if(!res.length){$('hero').innerHTML=errs.length?fail(errs[0]):`<p><b>No buses due on this journey right now.</b></p><p class="muted">Buses: ${esc([...new Set(P.opts.flatMap(o=>o.lines.map(l=>l.name)))].join(', '))}. Late at night some routes stop.</p>`;$('lv').innerHTML='';$('more').innerHTML='';return}
     const kk=x=>x.a.vehicleId+'|'+x.a.naptanId,ok=res.filter(x=>x.leave>=0),pool=ok.length?ok:res,top=pool[0];
     let b=res.find(x=>kk(x)===sticky.get(id)&&x.leave>=-60);
-    if(!b||top.arrive<b.arrive-18e4)b=top;
+    if(!b||(!pinned.has(id)&&top.arrive<b.arrive-18e4))b=top;
+    if(pinned.get(id)!==kk(b))pinned.delete(id);
+    const picked=pinned.has(id)&&b!==top;
     sticky.set(id,kk(b));
     const t=leaveTxt(b),walkMins=b.o.walk,leaveAt=new Date(b.a.expectedArrival).getTime()-walkMins*6e4;
     $('hero').innerHTML=`<div class="pre">${t.cls?'':'Leave in'}</div><div class="big ${t.cls}">${t.cls?(t.n==='Run'?'Run for it':'Leave now'):t.n}${t.u?`<small>${t.u}</small>`:''}</div>
       <div class="tl"><div><small>Leave</small><b>${hhmm(Math.max(leaveAt,Date.now()))}</b></div><div><small>Bus comes</small><b>${hhmm(b.a.expectedArrival)}</b></div><div class="arrive"><small>Arrive</small><b>${hhmm(b.arrive)}</b></div></div>
       <p style="margin:0">${walkMins?`Walk ${walkMins} min to `:'Catch it at '}<b>${b.o.stop.letter?'stop '+esc(b.o.stop.letter)+', ':''}${esc(b.o.stop.name)}</b>, ride to <b>${esc(b.ln.alight)}</b>. ${conf(b.a)}</p>
-      <p class="muted" style="margin:10px 0 0;display:flex;flex-wrap:wrap;gap:8px;align-items:center"><span class="tag">Your bus</span><span class="badge small">${esc(b.a.lineName)}</span>${plate(b.a.vehicleId)}${busIcons(b.a.lineName)}<span>${esc(busType(b.a.lineName))}</span></p>
+      <p class="muted" style="margin:10px 0 0;display:flex;flex-wrap:wrap;gap:8px;align-items:center"><span class="tag">${picked?'Your pick':'Your bus'}</span><span class="badge small">${esc(b.a.lineName)}</span>${plate(b.a.vehicleId)}${busIcons(b.a.lineName)}<span>${esc(busType(b.a.lineName))}</span></p>
       ${walkMins&&walkLink(b.o.stop)?`<a class="walk" href="${walkLink(b.o.stop)}" target="_blank" rel="noopener">${SV(24,'<path d="M12 21s-6-5.6-6-10.5a6 6 0 0 1 12 0C18 15.4 12 21 12 21z"/><circle cx="12" cy="10.5" r="2.2"/>').replace('<svg','<svg width="18" height="18"')} Walking route to stop ${esc(b.o.stop.letter||'')} \u2197</a>`:''}
       ${P.walkOnly&&Date.now()+P.walkOnly*6e4<b.arrive-60000?`<div class="note">Walking is quicker: about ${P.walkOnly} min, there by ${hhmm(Date.now()+P.walkOnly*6e4)}.</div>`:''}`;
+    if(picked){$('hero').insertAdjacentHTML('beforeend',`<div class="note" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><span>You picked this bus. The fastest gets you there at <b>${hhmm(top.arrive)}</b>.</span><button class="ghost" id="fastest" style="background:var(--bg)">Back to the fastest</button></div>`);
+      $('fastest').onclick=()=>{pinned.delete(id);sticky.delete(id);draw(false);window.scrollTo({top:0,behavior:'smooth'})}}
     const rest=res.filter(x=>x!==b).slice(0,6);
     const same=rest.every(x=>x.a.lineId===b.a.lineId&&x.o.stop.id===b.o.stop.id);
-    $('more').innerHTML=rest.length?`<h2>${same?'If you miss it':'Other options'}</h2><p class="muted" style="margin:-4px 0 4px">${same?`The next ${esc(b.a.lineName)} buses after yours, from the same stop.`:'Later buses, or other routes and stops that also get you there. Sorted by when you\u2019d arrive.'}</p><ol>${rest.map(x=>{const t=leaveTxt(x);
-      return `<li class="opt"><span class="badge">${esc(x.a.lineName)}</span><div><div class="lead">Bus comes ${hhmm(x.a.expectedArrival)} \u00b7 arrive ${hhmm(x.arrive)}</div>
+    $('more').innerHTML=rest.length?`<h2>${same?'If you miss it':'Other options'}</h2><p class="muted" style="margin:-4px 0 4px">${same?`The next ${esc(b.a.lineName)} buses after yours, from the same stop. Tap one to make it your bus.`:'Later buses, or other routes and stops that also get you there, sorted by when you\u2019d arrive. Tap one to make it your bus.'}</p><ol>${rest.map(x=>{const t=leaveTxt(x);
+      return `<li class="opt pick" role="button" tabindex="0" data-k="${esc(x.a.vehicleId+'|'+x.a.naptanId)}" aria-label="Choose the ${esc(x.a.lineName)} at ${hhmm(x.a.expectedArrival)}"><span class="badge">${esc(x.a.lineName)}</span><div><div class="lead">Bus comes ${hhmm(x.a.expectedArrival)} \u00b7 arrive ${hhmm(x.arrive)}</div>
         <div class="lv2">${x.o.stop.letter?'Stop '+esc(x.o.stop.letter)+', ':''}${esc(x.o.stop.name)}${x.o.walk?' \u00b7 '+x.o.walk+' min walk':''}</div>
         <div class="lv2" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">${plate(x.a.vehicleId)}${busIcons(x.a.lineName)}${conf(x.a)}</div></div>
         <div class="rt"><small>leave in</small><b class="${t.cls?'run':''}">${t.cls?esc(t.n):t.n}</b>${t.u?' <small style="display:inline">min</small>':''}</div></li>`}).join('')}</ol>`:'';
     const key=b.a.vehicleId+'|'+b.a.naptanId;if(fresh||key!==shown){if(key!==shown&&$('lv'))$('lv').innerHTML=`<h2>Your ${esc(b.a.lineName)}: where it is now</h2><p class="muted">Finding your bus\u2026</p>`;shown=key;lineView(b,byStop[b.o.stop.id]||[]).then(h=>{if($('lv')&&shown===key)$('lv').innerHTML=h}).catch(()=>{if($('lv'))$('lv').innerHTML=''})}};
+  const choose=li=>{pinned.set(id,li.dataset.k);sticky.set(id,li.dataset.k);draw(false);window.scrollTo({top:0,behavior:'smooth'})};
+  $('more').addEventListener('click',e=>{if(e.target.closest('button.conf'))return;const li=e.target.closest('li[data-k]');if(li)choose(li)});
+  $('more').addEventListener('keydown',e=>{const li=e.target.closest('li[data-k]');if(li&&(e.key==='Enter'||e.key===' ')){e.preventDefault();choose(li)}});
   await draw(true);every(()=>draw(true),30000);every(()=>draw(false),10000);
 }
 
