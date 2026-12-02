@@ -99,6 +99,20 @@ ol{list-style:none;margin:0;padding:0}
 .plate{font:700 13px/1 ui-monospace,monospace;padding:3px 6px;border-radius:4px;background:#ffd23f;color:#141416;white-space:nowrap;letter-spacing:.04em}
 @keyframes in{from{transform:translateY(8px);opacity:0}}
 @media(prefers-reduced-motion:reduce){.pulse,.lvb{animation:none}}
+.ico{display:inline-flex;align-items:center;gap:2px;vertical-align:-4px;color:var(--ink)}
+.ico svg{height:20px;width:auto}
+.ico.pw svg{height:18px}
+.ico .el{color:light-dark(#0a7c86,#55d6e0)}.ico .hy{color:var(--green)}.ico .ds{color:var(--mute)}
+button.conf{border:0;min-height:0;cursor:pointer;font:700 13px/1.2 "Atkinson Hyperlegible",sans-serif;position:relative}
+button.conf::before{content:"?";font-size:11px;margin-right:4px;opacity:.7}
+.tip{display:block;margin:6px 0 2px;padding:8px 10px;border-radius:10px;background:var(--ink);color:var(--bg);font-size:14px;line-height:1.35;font-weight:400}
+.walk{display:inline-flex;align-items:center;gap:6px;margin-top:10px;min-height:44px;padding:0 14px;border-radius:12px;background:var(--bg);color:var(--ink);font-weight:700;font-size:15px;text-decoration:none;border:1px solid var(--line)}
+.opt{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:start;padding:14px 2px;border-bottom:1px solid var(--line)}
+.opt .lv2{font-size:15px;color:var(--mute);margin-top:3px}
+.opt .lead{font-weight:700}
+.opt .rt{text-align:right;white-space:nowrap}
+.opt .rt small{display:block;font-size:12px;color:var(--mute);font-weight:700}
+.opt .rt b{font:800 26px/1 Archivo,sans-serif}
 footer{max-width:720px;margin:0 auto;padding:4px max(4vw,14px) calc(env(safe-area-inset-bottom) + 28px);font-size:13px;color:var(--mute);text-align:center}
 footer a{color:inherit}
 @media(max-width:350px){.near span{display:none}}
@@ -113,7 +127,7 @@ footer a{color:inherit}
   </form>
 </header>
 <main id="v" aria-live="polite"></main>
-<footer>Next bus v3.2 · live times from TfL · vehicle facts from <a href="http://www.londonbusroutes.net/details.htm" id="lbr">londonbusroutes.net</a> · places from OpenStreetMap</footer>
+<footer>Next bus v3.3 · live times from TfL · vehicle facts from <a href="http://www.londonbusroutes.net/details.htm" id="lbr">londonbusroutes.net</a> · places from OpenStreetMap</footer>
 <script>
 {
 const API='https://api.tfl.gov.uk', BUS='NaptanPublicBusCoachTram';
@@ -153,7 +167,10 @@ const fail=(e,label='Couldn’t reach live times.')=>`<div class="err"><b>${esc(
 const live=a=>a.filter(x=>secs(x)>-30).sort((x,y)=>secs(x)-secs(y));
 const isSaved=id=>saved.some(s=>s.id===id);
 const back=`<a class="back" href="#">← Home</a>`;
-v.addEventListener('click',e=>{if(e.target.closest('[data-retry]'))route()});
+v.addEventListener('click',e=>{if(e.target.closest('[data-retry]'))return route();
+  const c=e.target.closest('button.conf');if(c){e.preventDefault();const host=c.closest('.opt,.lvb,p,li,div')||c,open=host.nextElementSibling;
+    const was=open&&open.classList.contains('tip')&&open.dataset.k===c.dataset.tip;document.querySelectorAll('.tip').forEach(t=>t.remove());
+    if(!was)host.insertAdjacentHTML('afterend',`<div class="tip" data-k="${c.dataset.tip}">${esc(TIPS[c.dataset.tip])}</div>`)}});
 
 /* what kind of bus is it? */
 function busType(line){const r=routes[String(line).toUpperCase()];if(!r)return'';
@@ -165,9 +182,23 @@ function busType(line){const r=routes[String(line).toUpperCase()];if(!r)return''
 /* prediction confidence: track each bus's expected arrival across refreshes */
 function note(a){const k=a.vehicleId+'|'+a.naptanId,t=new Date(a.expectedArrival).getTime(),h=hist.get(k)||[];
   if(!h.length||h[h.length-1][0]<Date.now()-15000)h.push([Date.now(),t]);hist.set(k,h.slice(-8))}
+const TIPS={steady:'Steady: this bus\u2019s predicted time has held within a couple of minutes over the last few updates. Trust it.',
+  jumpy:'Jumpy: this prediction has moved by more than 2 minutes recently (traffic, or the bus is waiting at a stand). Give yourself a buffer.'};
 function conf(a){const h=hist.get(a.vehicleId+'|'+a.naptanId)||[];if(h.length<2)return'';
   const xs=h.filter(x=>x[0]>Date.now()-6e5).map(x=>x[1]);const spread=(Math.max(...xs)-Math.min(...xs))/1000;
-  return spread>150?'<span class="conf jumpy">jumpy</span>':h.length>=3?'<span class="conf steady">steady</span>':''}
+  const k=spread>150?'jumpy':h.length>=3?'steady':'';return k?`<button type="button" class="conf ${k}" data-tip="${k}" title="${esc(TIPS[k])}" aria-label="${esc(TIPS[k])}">${k}</button>`:''}
+const SV=(w,body)=>`<svg viewBox="0 0 ${w} 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${body}</svg>`;
+const ICON={
+  double:SV(30,'<rect x="2" y="2" width="26" height="17" rx="3"/><path d="M2 10.5h26"/><path d="M5 5.5h4M11 5.5h4M17 5.5h4M23 5.5h2M5 14h4M11 14h4M17 14h4"/><circle cx="8" cy="20.5" r="2" fill="currentColor"/><circle cx="22" cy="20.5" r="2" fill="currentColor"/>'),
+  single:SV(30,'<rect x="2" y="8" width="26" height="11" rx="3"/><path d="M5 12.5h4M11 12.5h4M17 12.5h4M23 12.5h2"/><circle cx="8" cy="20.5" r="2" fill="currentColor"/><circle cx="22" cy="20.5" r="2" fill="currentColor"/>'),
+  electric:SV(24,'<path d="M13 2 5 14h6l-1 8 8-12h-6l1-8z" fill="currentColor" stroke="none"/>'),
+  hybrid:SV(24,'<path d="M5 19c0-8 5-13 15-14-1 10-6 15-14 15"/><path d="M5 19 13 11"/>'),
+  diesel:SV(24,'<path d="M12 3c3 4 6 7.5 6 11a6 6 0 0 1-12 0c0-3.5 3-7 6-11z"/>')};
+function busIcons(line){const r=routes[String(line).toUpperCase()];if(!r)return'';
+  const d=r.deck==='double'?'Double decker':r.deck==='single'?'Single decker':'';
+  const pc=r.power==='electric'?'el':r.power==='hybrid'?'hy':'ds';
+  return `<span class="ico" title="${esc(busType(line))}">${d?`<span role="img" aria-label="${d}">${ICON[r.deck]}</span>`:''}<span class="pw ${pc}" role="img" aria-label="${esc(r.power)}">${ICON[r.power]||''}</span></span>`}
+const walkLink=s=>s&&s.lat?`https://www.google.com/maps/dir/?api=1&destination=${(+s.lat).toFixed(6)},${(+s.lon).toFixed(6)}&travelmode=walking`:'';
 
 /* where am I? */
 const locate=()=>here?Promise.resolve(here):new Promise((ok,no)=>{if(!navigator.geolocation)return no(new Error('Location isn’t available on this device.'));
@@ -194,7 +225,7 @@ async function plan(from,to){
     if(bi.length>1){if(!change)change=L.filter(l=>l.mode.id==='bus').map(l=>(l.routeOptions||[]).map(r=>r.name).join('/')).join(' then ');continue}
     const i=bi[0],leg=L[i],dp=leg.departurePoint,sid=dp.individualStopId||dp.naptanId;if(!sid)continue;
     const walk=L.slice(0,i).reduce((a,l)=>a+l.duration,0),after=L.slice(i+1).reduce((a,l)=>a+l.duration,0);
-    const o=byStop.get(sid)||{stop:{id:sid,name:dp.commonName,letter:letterOf(dp)},walk,lines:[]};o.walk=Math.min(o.walk,walk);
+    const o=byStop.get(sid)||{stop:{id:sid,name:dp.commonName,letter:letterOf(dp),lat:dp.lat,lon:dp.lon},walk,lines:[]};o.walk=Math.min(o.walk,walk);
     for(const r of leg.routeOptions||[]){const id=r.lineIdentifier?.id||r.name.toLowerCase();if(!o.lines.some(x=>x.id===id))o.lines.push({id,name:r.name,ride:leg.duration,after,alight:leg.arrivalPoint.commonName})}
     byStop.set(sid,o)}
   return {at:Date.now(),opts:[...byStop.values()].sort((a,b)=>a.walk-b.walk).slice(0,4),walkOnly,change}}
@@ -256,6 +287,8 @@ async function go(id){
   if(!j.plan||Date.now()-j.plan.at>WEEK||(!j.plan.opts.length&&Date.now()-j.plan.at>36e5)){
     try{j.plan=await plan(j.from,j.to);if(id!=='new')keep(KJ,journeys)}catch(e){$('hero').innerHTML=fail(e,'Couldn’t plan that journey.');return}}
   const P=j.plan;
+  await Promise.all(P.opts.filter(o=>o.stop.lat==null).map(async o=>{try{const d=await get(`/StopPoint/${encodeURIComponent(o.stop.id)}`);o.stop.lat=d.lat;o.stop.lon=d.lon}catch(e){}}));
+  if(id!=='new')keep(KJ,journeys);
   $('tools').innerHTML=`<div class="row">${id==='new'?`<button class="primary" id="sv">☆ Save this journey</button>`:`<button class="ghost" id="rp">↻ Re-plan</button><button class="ghost" id="del">Remove</button>`}</div><div id="svf"></div>`;
   if(id==='new')$('sv').onclick=()=>{$('svf').innerHTML=`<form id="nf" class="row"><input id="nfrom" value="${j.from.here?'Home':esc(j.from.label)}" aria-label="Name for the start" maxlength="24"><input id="nto" value="${esc(j.to.label)}" aria-label="Name for the destination" maxlength="24"><button class="primary">Save</button></form><p class="muted">Name both ends, like Home → Bromley South. The start is pinned to where you are now.</p>`;
     $('nf').onsubmit=ev=>{ev.preventDefault();const nj={id:Math.random().toString(36).slice(2,9),from:{...j.from,label:$('nfrom').value.trim()||'Start',here:false},to:{...j.to,label:$('nto').value.trim()||j.to.label},plan:P};journeys.push(nj);keep(KJ,journeys);pend=null;location.replace('#go/'+nj.id)}};
@@ -268,11 +301,17 @@ async function go(id){
     const b=res.find(x=>x.leave>=0)||res[0],t=leaveTxt(b),walkMins=b.o.walk;
     $('hero').innerHTML=`<div class="pre">${t.cls?'':'Leave in'}</div><div class="big ${t.cls}">${t.cls?(t.n==='Run'?'Run for it':'Leave now'):t.n}${t.u?`<small>${t.u}</small>`:''}</div>
       <p style="margin:10px 0 4px">${walkMins?`Walk ${walkMins} min to `:'Catch it at '}<b>${b.o.stop.letter?'stop '+esc(b.o.stop.letter)+', ':''}${esc(b.o.stop.name)}</b></p>
-      <p class="muted" style="margin:0"><span class="badge small">${esc(b.a.lineName)}</span> at ${hhmm(b.a.expectedArrival)} ${conf(b.a)} · get off at ${esc(b.ln.alight)} · arrive about <b>${hhmm(b.arrive)}</b></p>
-      <p class="muted" style="margin:8px 0 0"><span class="tag">Your bus</span> ${plate(b.a.vehicleId)} ${busType(b.a.lineName)?esc(busType(b.a.lineName)):''}</p>
+      <p style="margin:0">Bus comes at <b>${hhmm(b.a.expectedArrival)}</b> ${conf(b.a)} \u00b7 get off at ${esc(b.ln.alight)} \u00b7 arrive about <b>${hhmm(b.arrive)}</b></p>
+      <p class="muted" style="margin:10px 0 0;display:flex;flex-wrap:wrap;gap:8px;align-items:center"><span class="tag">Your bus</span><span class="badge small">${esc(b.a.lineName)}</span>${plate(b.a.vehicleId)}${busIcons(b.a.lineName)}<span>${esc(busType(b.a.lineName))}</span></p>
+      ${walkMins&&walkLink(b.o.stop)?`<a class="walk" href="${walkLink(b.o.stop)}" target="_blank" rel="noopener">${SV(24,'<path d="M12 21s-6-5.6-6-10.5a6 6 0 0 1 12 0C18 15.4 12 21 12 21z"/><circle cx="12" cy="10.5" r="2.2"/>').replace('<svg','<svg width="18" height="18"')} Walking route to stop ${esc(b.o.stop.letter||'')} \u2197</a>`:''}
       ${P.walkOnly&&Date.now()+P.walkOnly*6e4<b.arrive-60000?`<div class="note">Walking is quicker: about ${P.walkOnly} min, there by ${hhmm(Date.now()+P.walkOnly*6e4)}.</div>`:''}`;
     const rest=res.filter(x=>x!==b).slice(0,6);
-    $('more').innerHTML=rest.length?`<h2>Other ways</h2><ol>${rest.map(x=>{const t=leaveTxt(x);return `<li class="arr"><span class="badge">${esc(x.a.lineName)}</span><span><span class="dest">${x.o.stop.letter?'Stop '+esc(x.o.stop.letter)+' · ':''}arrive ${hhmm(x.arrive)}</span> ${conf(x.a)}<br><span class="sub">${esc(x.o.stop.name)}${x.o.walk?' · '+x.o.walk+' min walk':''}</span></span><span class="when${t.cls?' due':''}">${t.cls?esc(t.n):`${t.n}<small>min</small>`}</span></li>`}).join('')}</ol><p class="muted">Big number = when to leave. Sorted by when you’d get there, not which bus comes first.</p>`:'';
+    const same=rest.every(x=>x.a.lineId===b.a.lineId&&x.o.stop.id===b.o.stop.id);
+    $('more').innerHTML=rest.length?`<h2>${same?'If you miss it':'Other options'}</h2><p class="muted" style="margin:-4px 0 4px">${same?`The next ${esc(b.a.lineName)} buses after yours, from the same stop.`:'Later buses, or other routes and stops that also get you there. Sorted by when you\u2019d arrive.'}</p><ol>${rest.map(x=>{const t=leaveTxt(x);
+      return `<li class="opt"><span class="badge">${esc(x.a.lineName)}</span><div><div class="lead">Bus comes ${hhmm(x.a.expectedArrival)} \u00b7 arrive ${hhmm(x.arrive)}</div>
+        <div class="lv2">${x.o.stop.letter?'Stop '+esc(x.o.stop.letter)+', ':''}${esc(x.o.stop.name)}${x.o.walk?' \u00b7 '+x.o.walk+' min walk':''}</div>
+        <div class="lv2" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">${plate(x.a.vehicleId)}${busIcons(x.a.lineName)}${conf(x.a)}</div></div>
+        <div class="rt"><small>leave in</small><b class="${t.cls?'run':''}">${t.cls?esc(t.n):t.n}</b>${t.u?' <small style="display:inline">min</small>':''}</div></li>`}).join('')}</ol>`:'';
     const key=b.a.vehicleId+'|'+b.a.naptanId;if(fresh||key!==shown){if(key!==shown&&$('lv'))$('lv').innerHTML=`<h2>The ${esc(b.a.lineName)} on its way</h2><p class="muted">Finding your bus\u2026</p>`;shown=key;lineView(b,byStop[b.o.stop.id]||[]).then(h=>{if($('lv')&&shown===key)$('lv').innerHTML=h}).catch(()=>{if($('lv'))$('lv').innerHTML=''})}};
   await draw(true);every(()=>draw(true),30000);every(()=>draw(false),10000);
 }
@@ -325,7 +364,7 @@ async function stop(id){
     $('ch').innerHTML=lines.length>1?[`<button aria-pressed="${!filter}" data-l="">All</button>`,...lines.map(l=>`<button aria-pressed="${filter===l}" data-l="${esc(l)}">${esc(l)}</button>`)].join(''):'';
     $('ty').textContent=filter?busType(filter):'';
     const shown=a.filter(x=>!filter||x.lineName===filter);
-    $('ls').innerHTML=shown.length?shown.map(x=>{const w=when(x),t=busType(x.lineName);return `<li class="arr"><span class="badge">${esc(x.lineName)}</span><span><span class="dest">${esc(x.destinationName)}</span> ${conf(x)}${t?`<br><span class="sub">${esc(t)}</span>`:''}</span><span class="when${w==='Due'?' due':''}">${w==='Due'?'Due':`${w}<small>min</small>`}</span></li>`}).join(''):'<li class="empty"><p>No buses due in the next half hour or so.</p><p class="muted">Late at night some routes stop; check back in a bit.</p></li>'};
+    $('ls').innerHTML=shown.length?shown.map(x=>{const w=when(x),t=busType(x.lineName);return `<li class="arr"><span class="badge">${esc(x.lineName)}</span><span><span class="dest">${esc(x.destinationName)}</span> ${conf(x)}${t?`<br><span class="sub" style="display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap">${busIcons(x.lineName)}${esc(t)}</span>`:''}</span><span class="when${w==='Due'?' due':''}">${w==='Due'?'Due':`${w}<small>min</small>`}</span></li>`}).join(''):'<li class="empty"><p>No buses due in the next half hour or so.</p><p class="muted">Late at night some routes stop; check back in a bit.</p></li>'};
   $('ch').onclick=e=>{const b=e.target.closest('button');if(!b)return;filter=b.dataset.l||null;draw()};
   const ld=async()=>{try{arr=await get(`/StopPoint/${encodeURIComponent(id)}/Arrivals`);arr.forEach(note);draw();$('up').innerHTML=`<span class="pulse"></span>Updated ${hhmm(Date.now())}`}
     catch(e){if(!arr.length)$('ls').innerHTML=`<li>${fail(e)}</li>`;$('up').textContent='Offline, showing last times'}};
