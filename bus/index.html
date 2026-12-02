@@ -14,60 +14,84 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Archivo:wght@700;800&display=swap" rel="stylesheet">
 <style>
-/* VOICE: plain, quick, kerbside — no chrome, no ads, just the next bus
-   IDEA: a bus-stop countdown board in your pocket
-   PICTURE: the arrivals list itself, minutes set huge
+/* VOICE: plain, quick, kerbside — answers "when do I leave?", not "when is route X due?"
+   IDEA: a bus-stop countdown board that knows where you're going
+   PICTURE: the leave-in number, then the route strip with buses climbing towards your stop
    COLOUR and TYPE: bus red band, white board, ink; Archivo numerals, Atkinson Hyperlegible text
-   LAYOUT: red header with search, then one column of stops / arrivals */
-:root{color-scheme:light dark;--red:#d22d23;--red2:#a91f17;--bg:light-dark(#ffffff,#101012);--card:light-dark(#f3f3f4,#1c1c20);--ink:light-dark(#141416,#f2f2f3);--mute:light-dark(#5d5d66,#a3a3ad);--line:light-dark(#e2e2e6,#2c2c32)}
+   LAYOUT: red header with "Where to?", then one column: journeys, stops */
+:root{color-scheme:light dark;--red:#d22d23;--red2:#a91f17;--bg:light-dark(#ffffff,#101012);--card:light-dark(#f3f3f4,#1c1c20);--ink:light-dark(#141416,#f2f2f3);--mute:light-dark(#5d5d66,#a3a3ad);--line:light-dark(#e2e2e6,#2c2c32);--amber:light-dark(#9a5b00,#ffb547);--green:light-dark(#1d7a3a,#5fd38a)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
-header{background:var(--red);color:#fff;padding:calc(env(safe-area-inset-top) + 18px) max(5vw,16px) 18px}
-.top{display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:720px;margin:0 auto 14px}
-h1{font:800 32px/1.05 Archivo,sans-serif;margin:0;letter-spacing:-.01em}
+header{background:var(--red);color:#fff;padding:calc(env(safe-area-inset-top) + 16px) max(5vw,16px) 16px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:720px;margin:0 auto 12px}
+h1{font:800 30px/1.05 Archivo,sans-serif;margin:0}
 h1 a{color:inherit;text-decoration:none}
 form{display:flex;gap:8px;max-width:720px;margin:0 auto}
 input{flex:1;font:inherit;font-size:16px;padding:12px 14px;border-radius:12px;border:0;background:#fff;color:#141416;min-height:48px}
-button,.btn{font:700 16px/1 "Atkinson Hyperlegible",sans-serif;min-height:48px;padding:0 16px;border-radius:12px;border:0;cursor:pointer;display:inline-flex;align-items:center;gap:6px;text-decoration:none}
+main input{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+button,.btn{font:700 16px/1 "Atkinson Hyperlegible",sans-serif;min-height:48px;padding:0 16px;border-radius:12px;border:0;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none}
 button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
 .near{background:var(--red2);color:#fff}
 .ghost{background:var(--card);color:var(--ink)}
-main{max-width:720px;margin:0 auto;padding:18px max(4vw,14px) calc(env(safe-area-inset-bottom) + 40px)}
-h2{font:700 20px/1.2 Archivo,sans-serif;margin:8px 0 12px}
-.muted{color:var(--mute);font-size:15px}
-.stop{display:flex;gap:12px;align-items:flex-start;background:var(--card);border-radius:16px;padding:14px;margin-bottom:10px;color:inherit;text-decoration:none}
+.primary{background:var(--red);color:#fff}
+main{max-width:720px;margin:0 auto;padding:16px max(4vw,14px) 12px}
+h2{font:700 20px/1.2 Archivo,sans-serif;margin:22px 0 10px}
+h2:first-child{margin-top:6px}
+.muted,.sub{color:var(--mute);font-size:15px}
+.card{display:flex;gap:12px;align-items:flex-start;background:var(--card);border-radius:16px;padding:14px;margin-bottom:10px;color:inherit;text-decoration:none}
 .flag{flex:none;width:44px;height:44px;border-radius:50%;background:var(--red);color:#fff;font:800 18px/44px Archivo,sans-serif;text-align:center}
 .flag.blank::after{content:"";display:block;width:14px;height:14px;margin:15px auto;border-radius:50%;background:#fff}
+.flag.pin{background:var(--ink);color:var(--bg);font-size:20px}
 .sname{font-weight:700;font-size:18px;line-height:1.2}
-.sub{color:var(--mute);font-size:15px}
 .peek{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:8px}
 .peek span{white-space:nowrap;font-size:15px}
 .dist{margin-left:auto;flex:none;color:var(--mute);font-size:14px;white-space:nowrap}
-.badge{display:inline-block;min-width:44px;padding:4px 8px;border-radius:8px;background:var(--red);color:#fff;font:800 16px/1.1 Archivo,sans-serif;text-align:center}
-.peek .badge{min-width:0;font-size:14px;padding:2px 6px;margin-right:4px}
+.badge{display:inline-block;min-width:44px;padding:4px 8px;border-radius:8px;background:var(--red);color:#fff;font:800 16px/1.1 Archivo,sans-serif;text-align:center;white-space:nowrap}
+.peek .badge,.small{min-width:0;font-size:14px;padding:2px 6px;margin-right:4px}
+.jleave{font:800 26px/1.1 Archivo,sans-serif;margin-top:6px}
+.hero{background:var(--card);border-radius:20px;padding:18px}
+.hero .big{font:800 clamp(48px,14vw,72px)/1 Archivo,sans-serif;letter-spacing:-.02em}
+.hero .big small{font:700 20px Atkinson Hyperlegible,sans-serif;margin-left:6px;color:var(--mute);letter-spacing:0}
+.hero .pre{font-size:16px;color:var(--mute)}
+.run{color:var(--red)}
+.conf{font-size:13px;font-weight:700;padding:2px 7px;border-radius:999px;white-space:nowrap;vertical-align:1px}
+.conf.steady{color:var(--green);background:light-dark(#e6f4ea,#173222)}
+.conf.jumpy{color:var(--amber);background:light-dark(#fff1dc,#3a2a10)}
 .head{display:flex;gap:12px;align-items:center;margin:4px 0 14px}
 .head .flag{width:52px;height:52px;font-size:21px;line-height:52px}
 .head h2{margin:0}
-.star{margin-left:auto;flex:none;background:var(--card);color:var(--ink);font-size:22px;width:48px;justify-content:center;padding:0}
+.star{margin-left:auto;flex:none;background:var(--card);color:var(--ink);font-size:22px;width:48px;padding:0}
 .star[aria-pressed=true]{color:#f2a900}
 .chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:6px}
 .chips button{flex:none;min-height:40px;padding:0 14px;background:var(--card);color:var(--ink)}
 .chips button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 ol{list-style:none;margin:0;padding:0}
-.arr{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;padding:14px 2px;border-bottom:1px solid var(--line)}
+.arr{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;padding:13px 2px;border-bottom:1px solid var(--line)}
 .dest{font-weight:700;line-height:1.2}
-.when{font:800 30px/1 Archivo,sans-serif;white-space:nowrap;text-align:right}
+.when{font:800 28px/1 Archivo,sans-serif;white-space:nowrap;text-align:right}
 .when small{font:700 15px Atkinson Hyperlegible,sans-serif;color:var(--mute);margin-left:3px}
 .when.due{color:var(--red)}
 .bar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:14px;flex-wrap:wrap}
-.empty{background:var(--card);border-radius:16px;padding:22px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.empty{background:var(--card);border-radius:16px;padding:20px}
 .empty p{margin:.3em 0}
 .err{background:light-dark(#fdeceb,#3a1513);border-radius:12px;padding:14px;margin-bottom:12px}
+.note{background:var(--card);border-radius:12px;padding:12px 14px;margin-top:12px;font-size:15px}
 .back{color:var(--mute);text-decoration:none;font-size:15px;display:inline-block;padding:8px 0}
 .pulse{display:inline-block;width:8px;height:8px;border-radius:50%;background:#2bb24c;margin-right:6px;animation:p 2s infinite}
 @keyframes p{50%{opacity:.25}}
-@media(prefers-reduced-motion:reduce){.pulse{animation:none}}
+.lv{position:relative;margin:6px 0 4px;padding-left:34px}
+.lv::before{content:"";position:absolute;left:13px;top:14px;bottom:14px;width:4px;background:var(--line);border-radius:2px}
+.lvs{position:relative;min-height:34px;display:flex;align-items:center;font-size:15px;color:var(--mute)}
+.lvs::before{content:"";position:absolute;left:-27px;width:12px;height:12px;border-radius:50%;background:var(--bg);border:3px solid var(--mute)}
+.lvs.you{color:var(--ink);font-weight:700;font-size:16px}
+.lvs.you::before{left:-30px;width:18px;height:18px;border:0;background:var(--red)}
+.lvb{position:relative;display:flex;align-items:center;gap:8px;min-height:36px;margin-left:-8px;font-size:15px;animation:in .5s ease-out}
+@keyframes in{from{transform:translateY(8px);opacity:0}}
+@media(prefers-reduced-motion:reduce){.pulse,.lvb{animation:none}}
+footer{max-width:720px;margin:0 auto;padding:4px max(4vw,14px) calc(env(safe-area-inset-bottom) + 28px);font-size:13px;color:var(--mute);text-align:center}
+footer a{color:inherit}
 @media(max-width:350px){.near span{display:none}}
 </style>
 </head>
@@ -75,130 +99,238 @@ ol{list-style:none;margin:0;padding:0}
 <header>
   <div class="top"><h1><a href="#">Next bus</a></h1></div>
   <form id="f" role="search">
-    <input id="q" type="search" placeholder="Stop name or road" autocomplete="off" aria-label="Search for a bus stop">
-    <button type="button" class="near" id="nearBtn" aria-label="Stops near me">◎ <span>Near me</span></button>
+    <input id="q" type="search" placeholder="Where to?" autocomplete="off" aria-label="Where are you going?">
+    <button type="button" class="near" id="nearBtn" aria-label="Stops near me">◎ <span>Stops</span></button>
   </form>
 </header>
 <main id="v" aria-live="polite"></main>
-<p style="text-align:center;font-size:13px;color:var(--mute);margin:0 0 24px">Next bus v2 · live data from TfL</p>
+<footer>Next bus v3 · live times from TfL · vehicle facts from <a href="http://www.londonbusroutes.net/details.htm" id="lbr">londonbusroutes.net</a> · places from OpenStreetMap</footer>
 <script>
 {
-const API='https://api.tfl.gov.uk', BUS='NaptanPublicBusCoachTram', KEY='nextbus.saved.v1';
-const v=document.getElementById('v');
+const API='https://api.tfl.gov.uk', BUS='NaptanPublicBusCoachTram';
+const KS='nextbus.saved.v1', KJ='nextbus.journeys.v1', WEEK=7*864e5;
+const v=document.getElementById('v'), $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const info=new Map();           // stop id -> {id,name,letter,towards}
-let saved=[], timers=[], here=null, filter=null;
-try{saved=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){}
-const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(saved))}catch(e){}};
-saved.forEach(s=>info.set(s.id,s));
+const load=k=>{try{return JSON.parse(localStorage.getItem(k)||'[]')}catch(e){return[]}};
+const keep=(k,x)=>{try{localStorage.setItem(k,JSON.stringify(x))}catch(e){}};
+let saved=load(KS), journeys=load(KJ), routes={}, timers=[], here=null, pend=null, filter=null;
+const info=new Map(); saved.forEach(s=>info.set(s.id,s));
+const hist=new Map(), seqCache=new Map();
 
-async function get1(p){const c=new AbortController(),t=setTimeout(()=>c.abort(),12000);
-  try{const r=await fetch(API+p,{signal:c.signal,cache:'no-store'});
-    if(r.status===429)throw new Error('TfL is rate-limiting this connection (429). Give it a minute.');
-    if(!r.ok)throw new Error('TfL replied with error '+r.status+'.');
+/* ---------- network ---------- */
+async function fetchJ(url,ms=12000){const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);
+  try{const r=await fetch(url,{signal:c.signal,cache:'no-store'});
+    if(r.status===429)throw new Error('TfL is rate-limiting this connection. Give it a minute.');
+    if(!r.ok)throw new Error('Server replied with error '+r.status+'.');
     return await r.json()}
-  catch(e){if(e.name==='AbortError')throw new Error('TfL took too long to answer (timed out after 12s).');
-    if(e instanceof TypeError)throw new Error('Your phone couldn\u2019t connect to api.tfl.gov.uk. A content blocker, VPN, iCloud Private Relay or DNS filter may be blocking it. ('+e.message+')');
-    throw e}
+  catch(e){if(e.name==='AbortError')throw new Error('Took too long to answer.');
+    if(e instanceof TypeError)throw new Error('Your phone couldn’t connect. A content blocker, VPN or DNS filter may be blocking it. ('+e.message+')');throw e}
   finally{clearTimeout(t)}}
-async function get(p){try{return await get1(p)}catch(e){await new Promise(r=>setTimeout(r,1500));return get1(p)}}
+async function get(p){try{return await fetchJ(API+p)}catch(e){await new Promise(r=>setTimeout(r,1500));return fetchJ(API+p,20000)}}
+const soft=p=>p.catch(()=>null);
+
+/* ---------- small helpers ---------- */
 const prop=(s,k)=>(s.additionalProperties||[]).find(p=>p.key===k)?.value||'';
-const letterOf=s=>{const l=(s.stopLetter||'').trim();return /^[A-Z0-9]{1,3}$/i.test(l)?l.toUpperCase():''};
-const toInfo=s=>({id:s.naptanId||s.id,name:s.commonName||s.name,letter:letterOf(s),towards:prop(s,'Towards')||s.towards||''});
-const flag=s=>s.letter?`<span class="flag">${esc(s.letter)}</span>`:`<span class="flag blank"></span>`;
+const letterOf=s=>{const l=String(s.stopLetter||s.platformName||'').trim();return /^[A-Z0-9]{1,3}$/i.test(l)?l.toUpperCase():''};
+const toInfo=s=>({id:s.naptanId||s.individualStopId||s.id,name:s.commonName||s.name,letter:letterOf(s),towards:prop(s,'Towards')||s.towards||''});
+const flag=s=>s&&s.letter?`<span class="flag">${esc(s.letter)}</span>`:`<span class="flag blank"></span>`;
 const secs=a=>(new Date(a.expectedArrival)-Date.now())/1000;
 const when=a=>{const s=secs(a);return s<60?'Due':Math.floor(s/60)};
-const stopIdOk=id=>/^[0-9A-Z]{6,14}$/i.test(id);
+const hhmm=t=>new Date(t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+const okId=id=>/^[0-9A-Z]{6,14}$/i.test(id);
 const clear=()=>{timers.forEach(clearInterval);timers=[]};
 const every=(fn,ms)=>timers.push(setInterval(()=>{if(!document.hidden)fn()},ms));
-const fail=(e,retry)=>`<div class="err"><b>Couldn't reach live times.</b> <span class="muted">${esc(e.message||e)}</span><br><button class="ghost" style="margin-top:10px" onclick="${retry}">Try again</button></div>`;
+const fail=(e,label='Couldn’t reach live times.')=>`<div class="err"><b>${esc(label)}</b> <span class="muted">${esc(e.message||e)}</span><br><button class="ghost" style="margin-top:10px" data-retry>Try again</button></div>`;
 const live=a=>a.filter(x=>secs(x)>-30).sort((x,y)=>secs(x)-secs(y));
 const isSaved=id=>saved.some(s=>s.id===id);
+const back=`<a class="back" href="#">← Home</a>`;
+v.addEventListener('click',e=>{if(e.target.closest('[data-retry]'))route()});
 
-function stopCard(s,extra=''){return `<a class="stop" href="#stop/${esc(s.id)}">${flag(s)}<div><div class="sname">${esc(s.name)}</div>${s.towards?`<div class="sub">towards ${esc(s.towards)}</div>`:''}${extra}</div>${s.distance!=null?`<span class="dist">${Math.round(s.distance)} m</span>`:''}</a>`}
+/* what kind of bus is it? */
+function busType(line){const r=routes[String(line).toUpperCase()];if(!r)return'';
+  const p=[];if(r.deck)p.push(r.deck==='double'?(r.mixed?'Mostly double decker':'Double decker'):(r.mixed?'Mostly single decker':'Single decker'));
+  else if(r.length)p.push(r.length+' m bus');
+  p.push(r.power);if(r.freq&&r.freq.day)p.push('every '+r.freq.day+' min');
+  const s=p.join(' · ');return s.charAt(0).toUpperCase()+s.slice(1)}
 
-/* ---------- home: saved stops with a peek at the next buses ---------- */
+/* prediction confidence: track each bus's expected arrival across refreshes */
+function note(a){const k=a.vehicleId+'|'+a.naptanId,t=new Date(a.expectedArrival).getTime(),h=hist.get(k)||[];
+  if(!h.length||h[h.length-1][0]<Date.now()-15000)h.push([Date.now(),t]);hist.set(k,h.slice(-8))}
+function conf(a){const h=hist.get(a.vehicleId+'|'+a.naptanId)||[];if(h.length<2)return'';
+  const xs=h.filter(x=>x[0]>Date.now()-6e5).map(x=>x[1]);const spread=(Math.max(...xs)-Math.min(...xs))/1000;
+  return spread>150?'<span class="conf jumpy">jumpy</span>':h.length>=3?'<span class="conf steady">steady</span>':''}
+
+/* where am I? */
+const locate=()=>here?Promise.resolve(here):new Promise((ok,no)=>{if(!navigator.geolocation)return no(new Error('Location isn’t available on this device.'));
+  navigator.geolocation.getCurrentPosition(p=>{here={lat:p.coords.latitude,lon:p.coords.longitude};ok(here)},e=>no(new Error(e.code===1?'Location permission was declined.':'Couldn’t get your location.')),{enableHighAccuracy:true,timeout:12000,maximumAge:60000})});
+
+/* ---------- places: postcodes, OpenStreetMap, TfL stops ---------- */
+async function places(q){
+  if(/^[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}$/i.test(q)){const d=await fetchJ('https://api.postcodes.io/postcodes/'+encodeURIComponent(q));
+    return [{label:d.result.postcode,sub:[d.result.admin_ward,d.result.admin_district].filter(Boolean).join(', '),lat:d.result.latitude,lon:d.result.longitude}]}
+  const c=here||{lat:51.45,lon:-0.08}, box='-0.56,51.26,0.34,51.70', out=[];
+  const [ph,no]=await Promise.all([
+    soft(fetchJ(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=6&lat=${c.lat}&lon=${c.lon}&bbox=${box}`,7000)),
+    soft(fetchJ(`https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(q)}&format=jsonv2&limit=6&countrycodes=gb&viewbox=${box}&bounded=1`,7000))]);
+  (ph?.features||[]).forEach(f=>{const p=f.properties;out.push({label:p.name||p.street||q,sub:[p.housenumber&&p.street?p.housenumber+' '+p.street:p.street,p.district||p.city].filter(x=>x&&x!==p.name).join(', '),lat:f.geometry.coordinates[1],lon:f.geometry.coordinates[0]})});
+  (no||[]).forEach(r=>{const parts=r.display_name.split(', ');out.push({label:r.name||parts[0],sub:parts.slice(r.name?1:1,4).join(', '),lat:+r.lat,lon:+r.lon})});
+  const seen=[];return out.filter(p=>{const dup=seen.some(s=>s.label===p.label&&Math.abs(s.lat-p.lat)<.002&&Math.abs(s.lon-p.lon)<.003);seen.push(p);return !dup}).slice(0,8)}
+
+/* ---------- journey planning: direct buses only, merged by boarding stop ---------- */
+async function plan(from,to){
+  const d=await get(`/Journey/JourneyResults/${from.lat.toFixed(5)},${from.lon.toFixed(5)}/to/${to.lat.toFixed(5)},${to.lon.toFixed(5)}?mode=bus,walking&alternativeWalking=true`);
+  const byStop=new Map();let walkOnly=null,change=null;
+  for(const j of d.journeys||[]){const L=j.legs||[],bi=L.map((l,i)=>l.mode.id==='bus'?i:-1).filter(i=>i>=0);
+    if(!bi.length){if(L.every(l=>l.mode.id==='walking'))walkOnly=Math.min(walkOnly??1e9,j.duration);continue}
+    if(bi.length>1){if(!change)change=L.filter(l=>l.mode.id==='bus').map(l=>(l.routeOptions||[]).map(r=>r.name).join('/')).join(' then ');continue}
+    const i=bi[0],leg=L[i],dp=leg.departurePoint,sid=dp.individualStopId||dp.naptanId;if(!sid)continue;
+    const walk=L.slice(0,i).reduce((a,l)=>a+l.duration,0),after=L.slice(i+1).reduce((a,l)=>a+l.duration,0);
+    const o=byStop.get(sid)||{stop:{id:sid,name:dp.commonName,letter:letterOf(dp)},walk,lines:[]};o.walk=Math.min(o.walk,walk);
+    for(const r of leg.routeOptions||[]){const id=r.lineIdentifier?.id||r.name.toLowerCase();if(!o.lines.some(x=>x.id===id))o.lines.push({id,name:r.name,ride:leg.duration,after,alight:leg.arrivalPoint.commonName})}
+    byStop.set(sid,o)}
+  return {at:Date.now(),opts:[...byStop.values()].sort((a,b)=>a.walk-b.walk).slice(0,4),walkOnly,change}}
+
+/* live options for a journey, ordered by when you'd ARRIVE, not when the bus comes */
+async function options(j){const res=[],errs=[],byStop={};
+  await Promise.all(j.plan.opts.map(async o=>{try{const arr=await get(`/StopPoint/${encodeURIComponent(o.stop.id)}/Arrivals`);byStop[o.stop.id]=arr;
+    for(const a of arr){const ln=o.lines.find(l=>l.id===a.lineId||l.name===a.lineName);if(!ln)continue;note(a);
+      const leave=secs(a)-o.walk*60;if(leave<-90)continue;
+      res.push({a,o,ln,leave,arrive:new Date(a.expectedArrival).getTime()+(ln.ride+ln.after)*6e4})}}catch(e){errs.push(e)}}));
+  res.sort((x,y)=>x.arrive-y.arrive||x.leave-y.leave);return {res,errs,byStop}}
+const leaveTxt=x=>x.leave<0?{n:'Run',u:'',cls:'run'}:x.leave<60?{n:'Now',u:'',cls:'run'}:{n:Math.floor(x.leave/60),u:'min',cls:''};
+
+/* ---------- home ---------- */
 function home(){
-  if(!saved.length){v.innerHTML=`<div class="empty"><h2>Your stops live here</h2><p>Tap <b>Near me</b> or search for a stop, then tap ☆ to keep it on this screen.</p><p class="muted">Live times from TfL across London, Bromley included. Nothing else.</p></div>`;return}
-  v.innerHTML=`<h2>Your stops</h2>`+saved.map(s=>stopCard(s,`<div class="peek" id="p-${esc(s.id)}"><span class="muted">Loading…</span></div>`)).join('')+`<p class="muted"><span class="pulse"></span>Live · refreshes every 30 seconds</p>`;
-  const load=()=>saved.forEach(async s=>{
-    const el=document.getElementById('p-'+s.id);if(!el)return;
-    try{const a=live(await get(`/StopPoint/${encodeURIComponent(s.id)}/Arrivals`)).slice(0,4);
-      el.innerHTML=a.length?a.map(x=>{const w=when(x);return `<span><span class="badge">${esc(x.lineName)}</span>${w==='Due'?'<b>Due</b>':`${w} min`}</span>`}).join(''):'<span class="muted">No buses due</span>'}
-    catch(e){el.innerHTML='<span class="muted">Live times unavailable: '+esc(e.message)+'</span>'}});
-  load();every(load,30000);
+  const js=journeys.map(j=>`<a class="card" href="#go/${esc(j.id)}"><span class="flag pin">➜</span><div style="flex:1"><div class="sname">${esc(j.from.label)} → ${esc(j.to.label)}</div><div id="j-${esc(j.id)}"><span class="muted">Checking buses…</span></div></div></a>`).join('');
+  const ss=saved.map(s=>`<a class="card" href="#stop/${esc(s.id)}">${flag(s)}<div><div class="sname">${esc(s.name)}</div>${s.towards?`<div class="sub">towards ${esc(s.towards)}</div>`:''}<div class="peek" id="p-${esc(s.id)}"><span class="muted">Loading…</span></div></div></a>`).join('');
+  v.innerHTML=(js||ss?'':`<div class="empty"><h2>Where are you going?</h2><p>Type a place, a postcode or a station in <b>Where to?</b> and Next bus will tell you when to leave, which bus to catch, and where it is right now.</p><p class="muted">Save a trip like Home → Bromley South and it lives here. Or tap <b>Stops</b> to see the stops around you.</p></div>`)
+    +(js?`<h2>Your journeys</h2>${js}`:'')+(ss?`<h2>Your stops</h2>${ss}`:'')+(js||ss?`<p class="muted"><span class="pulse"></span>Live · refreshes every 30 seconds</p>`:'');
+  const tick=()=>{
+    journeys.forEach(async j=>{const el=$('j-'+j.id);if(!el)return;
+      if(!j.plan||!j.plan.opts.length){el.innerHTML='<span class="muted">Tap to plan</span>';return}
+      try{const {res}=await options(j),b=res[0];if(!b){el.innerHTML='<span class="muted">No direct buses due right now</span>';return}
+        const t=leaveTxt(b);el.innerHTML=`<div class="jleave ${t.cls}">${t.cls?(t.n==='Run'?'Run for it':'Leave now'):`Leave in ${t.n} min`}</div><div class="sub"><span class="badge small">${esc(b.a.lineName)}</span> from ${b.o.stop.letter?'stop '+esc(b.o.stop.letter):esc(b.o.stop.name)} · arrive ${hhmm(b.arrive)}</div>`}
+      catch(e){el.innerHTML='<span class="muted">Live times unavailable</span>'}});
+    saved.forEach(async s=>{const el=$('p-'+s.id);if(!el)return;
+      try{const a=live(await get(`/StopPoint/${encodeURIComponent(s.id)}/Arrivals`)).slice(0,4);
+        el.innerHTML=a.length?a.map(x=>{const w=when(x);return `<span><span class="badge">${esc(x.lineName)}</span>${w==='Due'?'<b>Due</b>':`${w} min`}</span>`}).join(''):'<span class="muted">No buses due</span>'}
+      catch(e){el.innerHTML='<span class="muted">Live times unavailable: '+esc(e.message)+'</span>'}})};
+  tick();every(tick,30000);
 }
 
-/* ---------- lists: nearby and search ---------- */
-function list(title,stops){
-  v.innerHTML=`<a class="back" href="#">← Your stops</a><h2>${esc(title)}</h2>`+(stops.length?stops.map(s=>stopCard(s)).join(''):'<div class="empty"><p>No bus stops found. Try a road name or a nearby landmark.</p></div>');
+/* ---------- where to? ---------- */
+async function whereTo(q,mode='to'){
+  $('q').value=mode==='to'?q:'';
+  v.innerHTML=back+'<p class="muted">Looking that up…</p>';
+  try{const [ps,stops]=await Promise.all([places(q),mode==='to'?soft(get(`/StopPoint/Search/${encodeURIComponent(q)}?modes=bus&maxResults=4`)):null]);
+    window._ps=ps;
+    v.innerHTML=back+`<h2>${mode==='to'?'Where to?':'Where are you starting from?'}</h2>`+(ps.length?ps.map((p,i)=>`<a class="card" href="#" data-p="${i}"><span class="flag pin">●</span><div><div class="sname">${esc(p.label)}</div><div class="sub">${esc(p.sub)}</div></div></a>`).join(''):`<div class="empty"><p>Nothing found for “${esc(q)}”. Try a postcode, a station or a road name.</p></div>`)
+      +((stops?.matches||[]).length?`<h2>Or check a stop's board</h2>`+stops.matches.map(m=>{const i=toInfo(m);info.set(i.id,i);return `<a class="card" href="#stop/${esc(i.id)}">${flag(i)}<div><div class="sname">${esc(i.name)}</div>${i.towards?`<div class="sub">towards ${esc(i.towards)}</div>`:''}</div></a>`}).join(''):'');
+    v.querySelectorAll('[data-p]').forEach(a=>a.onclick=e=>{e.preventDefault();const p=ps[+a.dataset.p];
+      if(mode==='to')pend={to:p};else if(pend)pend.from={...p,here:false};
+      location.hash==='#go/new'?route():location.hash='go/new'})}
+  catch(e){v.innerHTML=back+fail(e,'Couldn’t look that up.')}
 }
+
+/* ---------- one journey ---------- */
+async function go(id){
+  let j=id==='new'?pend:journeys.find(x=>x.id===id);
+  if(!j||!j.to){location.replace('#');return}
+  if(id==='new'&&!j.from){v.innerHTML=back+'<p class="muted">Finding where you are…</p>';
+    try{const h=await locate();j.from={label:'Here',lat:h.lat,lon:h.lon,here:true}}
+    catch(e){v.innerHTML=back+`<div class="err"><b>${esc(e.message)}</b> Tell me where you’re starting from instead.</div><form id="ff" class="row"><input id="fq" placeholder="Home postcode or a place" aria-label="Starting point"><button class="primary">Find</button></form>`;
+      $('ff').onsubmit=ev=>{ev.preventDefault();const q=$('fq').value.trim();if(q)whereTo(q,'from')};return}}
+  const title=`${esc(j.from.label)} → ${esc(j.to.label)}`;
+  v.innerHTML=back+`<h2>${title}</h2><div id="hero" class="hero"><p class="muted">Working out your buses…</p></div><div id="lv"></div><div id="more"></div><div id="tools"></div>`;
+  if(!j.plan||Date.now()-j.plan.at>WEEK||(!j.plan.opts.length&&Date.now()-j.plan.at>36e5)){
+    try{j.plan=await plan(j.from,j.to);if(id!=='new')keep(KJ,journeys)}catch(e){$('hero').innerHTML=fail(e,'Couldn’t plan that journey.');return}}
+  const P=j.plan;
+  $('tools').innerHTML=`<div class="row">${id==='new'?`<button class="primary" id="sv">☆ Save this journey</button>`:`<button class="ghost" id="rp">↻ Re-plan</button><button class="ghost" id="del">Remove</button>`}</div><div id="svf"></div>`;
+  if(id==='new')$('sv').onclick=()=>{$('svf').innerHTML=`<form id="nf" class="row"><input id="nfrom" value="${j.from.here?'Home':esc(j.from.label)}" aria-label="Name for the start" maxlength="24"><input id="nto" value="${esc(j.to.label)}" aria-label="Name for the destination" maxlength="24"><button class="primary">Save</button></form><p class="muted">Name both ends, like Home → Bromley South. The start is pinned to where you are now.</p>`;
+    $('nf').onsubmit=ev=>{ev.preventDefault();const nj={id:Math.random().toString(36).slice(2,9),from:{...j.from,label:$('nfrom').value.trim()||'Start',here:false},to:{...j.to,label:$('nto').value.trim()||j.to.label},plan:P};journeys.push(nj);keep(KJ,journeys);pend=null;location.replace('#go/'+nj.id)}};
+  else{$('rp').onclick=()=>{j.plan=null;keep(KJ,journeys);route()};$('del').onclick=()=>{journeys=journeys.filter(x=>x.id!==id);keep(KJ,journeys);location.hash=''}}
+  if(!P.opts.length){$('hero').innerHTML=`<p><b>No direct bus for this one.</b></p>${P.change?`<p class="muted">The quickest way needs a change: ${esc(P.change)}.</p>`:''}${P.walkOnly?`<p class="muted">Or walk it in about ${P.walkOnly} min.</p>`:''}`;return}
+  let last=null;
+  const draw=async(fresh)=>{
+    if(fresh)last=await options(j);const {res,errs,byStop}=last;
+    if(!res.length){$('hero').innerHTML=errs.length?fail(errs[0]):`<p><b>No buses due on this journey right now.</b></p><p class="muted">Buses: ${esc([...new Set(P.opts.flatMap(o=>o.lines.map(l=>l.name)))].join(', '))}. Late at night some routes stop.</p>`;$('lv').innerHTML='';$('more').innerHTML='';return}
+    const b=res.find(x=>x.leave>=0)||res[0],t=leaveTxt(b),walkMins=b.o.walk;
+    $('hero').innerHTML=`<div class="pre">${t.cls?'':'Leave in'}</div><div class="big ${t.cls}">${t.cls?(t.n==='Run'?'Run for it':'Leave now'):t.n}${t.u?`<small>${t.u}</small>`:''}</div>
+      <p style="margin:10px 0 4px">${walkMins?`Walk ${walkMins} min to `:'Catch it at '}<b>${b.o.stop.letter?'stop '+esc(b.o.stop.letter)+', ':''}${esc(b.o.stop.name)}</b></p>
+      <p class="muted" style="margin:0"><span class="badge small">${esc(b.a.lineName)}</span> at ${hhmm(b.a.expectedArrival)} ${conf(b.a)} · get off at ${esc(b.ln.alight)} · arrive about <b>${hhmm(b.arrive)}</b></p>
+      ${busType(b.a.lineName)?`<p class="muted" style="margin:6px 0 0">${esc(busType(b.a.lineName))}</p>`:''}
+      ${P.walkOnly&&Date.now()+P.walkOnly*6e4<b.arrive-60000?`<div class="note">Walking is quicker: about ${P.walkOnly} min, there by ${hhmm(Date.now()+P.walkOnly*6e4)}.</div>`:''}`;
+    const rest=res.filter(x=>x!==b).slice(0,6);
+    $('more').innerHTML=rest.length?`<h2>Other ways</h2><ol>${rest.map(x=>{const t=leaveTxt(x);return `<li class="arr"><span class="badge">${esc(x.a.lineName)}</span><span><span class="dest">${x.o.stop.letter?'Stop '+esc(x.o.stop.letter)+' · ':''}arrive ${hhmm(x.arrive)}</span> ${conf(x.a)}<br><span class="sub">${esc(x.o.stop.name)}${x.o.walk?' · '+x.o.walk+' min walk':''}</span></span><span class="when${t.cls?' due':''}">${t.cls?esc(t.n):`${t.n}<small>min</small>`}</span></li>`}).join('')}</ol><p class="muted">Big number = when to leave. Sorted by when you’d get there, not which bus comes first.</p>`:'';
+    if(fresh)lineView(b,byStop[b.o.stop.id]||[]).then(h=>{if($('lv'))$('lv').innerHTML=h}).catch(()=>{if($('lv'))$('lv').innerHTML=''})};
+  await draw(true);every(()=>draw(true),30000);every(()=>draw(false),10000);
+}
+
+/* ---------- the line view: where are the buses? ---------- */
+async function lineView(b,stopArr){
+  const lid=b.a.lineId,dir=b.a.direction,stop=b.a.naptanId,k=lid+'|'+dir;
+  if(!seqCache.has(k))seqCache.set(k,get(`/Line/${encodeURIComponent(lid)}/Route/Sequence/${encodeURIComponent(dir)}`));
+  const [seq,la]=await Promise.all([seqCache.get(k),get(`/Line/${encodeURIComponent(lid)}/Arrivals`)]);
+  const br=(seq.stopPointSequences||[]).map(s=>s.stopPoint||[]).find(s=>s.some(p=>p.id===stop));if(!br)return'';
+  const idx=br.findIndex(p=>p.id===stop);
+  const mine=new Set(stopArr.filter(a=>a.lineId===lid).map(a=>a.vehicleId));
+  const buses=[...mine].map(vid=>{const ps=la.filter(x=>x.vehicleId===vid).sort((x,y)=>x.timeToStation-y.timeToStation),nx=ps[0];if(!nx)return null;
+    const pos=br.findIndex(p=>p.id===nx.naptanId),me=stopArr.find(a=>a.vehicleId===vid);return pos<0||pos>idx?null:{pos,away:idx-pos,me}}).filter(Boolean).sort((x,y)=>x.away-y.away);
+  if(!buses.length)return'';
+  const W=Math.min(idx,Math.max(5,Math.min(9,(buses[Math.min(1,buses.length-1)]?.away||0)+1)));
+  let h='';for(let i=idx;i>=idx-W;i--){const p=br[i];
+    h+=`<div class="lvs${i===idx?' you':''}">${i===idx?'Your stop · ':''}${esc(p.name)}${p.stopLetter&&/^[A-Z0-9]{1,2}$/.test(p.stopLetter)?' ('+esc(p.stopLetter)+')':''}</div>`;
+    buses.filter(x=>x.pos===i).forEach(x=>{const w=x.me?when(x.me):'';h+=`<div class="lvb"><span class="badge small">${esc(b.a.lineName)}</span><span>${x.away===0?'Next stop is yours':x.away===1?'1 stop away':x.away+' stops away'}${w!==''?' · '+(w==='Due'?'due':w+' min'):''} ${x.me?conf(x.me):''}</span></div>`})}
+  const far=buses.filter(x=>x.away>W);
+  return `<h2>The ${esc(b.a.lineName)} on its way</h2><div class="lv">${h}</div>${far.length?`<p class="muted">Further back: ${far.map(x=>x.away+' stops').join(', ')}</p>`:''}`;
+}
+
+/* ---------- stops near me, and one stop's board ---------- */
+function list(title,stops){v.innerHTML=back+`<h2>${esc(title)}</h2>`+(stops.length?stops.map(s=>`<a class="card" href="#stop/${esc(s.id)}">${flag(s)}<div><div class="sname">${esc(s.name)}</div>${s.towards?`<div class="sub">towards ${esc(s.towards)}</div>`:''}</div>${s.distance!=null?`<span class="dist">${Math.round(s.distance)} m</span>`:''}</a>`).join(''):'<div class="empty"><p>No bus stops found nearby.</p></div>')}
 async function near(){
   v.innerHTML='<p class="muted">Finding where you are…</p>';
-  try{
-    if(!here)here=await new Promise((ok,no)=>{if(!navigator.geolocation)return no(new Error('Location not available on this device'));navigator.geolocation.getCurrentPosition(p=>ok(p.coords),e=>no(new Error(e.code===1?'Location permission was declined':'Could not get your location')),{enableHighAccuracy:true,timeout:12000,maximumAge:60000})});
-    v.innerHTML='<p class="muted">Looking for stops nearby…</p>';
-    const d=await get(`/StopPoint?lat=${here.latitude.toFixed(5)}&lon=${here.longitude.toFixed(5)}&stopTypes=${BUS}&radius=500&modes=bus`);
-    const stops=(d.stopPoints||[]).filter(s=>(s.lines||[]).length).sort((a,b)=>a.distance-b.distance).slice(0,20).map(s=>{const i=toInfo(s);info.set(i.id,i);return {...i,distance:s.distance}});
-    list('Stops near you',stops);
-  }catch(e){here=null;v.innerHTML=`<a class="back" href="#">← Your stops</a>`+fail(e,"dispatchEvent(new HashChangeEvent('hashchange'))")}
+  try{const c=await locate();v.innerHTML='<p class="muted">Looking for stops nearby…</p>';
+    const d=await get(`/StopPoint?lat=${c.lat.toFixed(5)}&lon=${c.lon.toFixed(5)}&stopTypes=${BUS}&radius=500&modes=bus`);
+    list('Stops near you',(d.stopPoints||[]).filter(s=>(s.lines||[]).length).sort((a,b)=>a.distance-b.distance).slice(0,20).map(s=>{const i=toInfo(s);info.set(i.id,i);return {...i,distance:s.distance}}))}
+  catch(e){here=null;v.innerHTML=back+fail(e)}
 }
-async function find(q){
-  document.getElementById('q').value=q;
-  v.innerHTML='<p class="muted">Searching…</p>';
-  try{const d=await get(`/StopPoint/Search/${encodeURIComponent(q)}?modes=bus&maxResults=30`);
-    const stops=(d.matches||[]).map(m=>{const i=toInfo(m);if(!info.has(i.id))info.set(i.id,i);return i});
-    list(`Stops matching “${q}”`,stops)}
-  catch(e){v.innerHTML=fail(e,"dispatchEvent(new HashChangeEvent('hashchange'))")}
-}
-
-/* ---------- one stop: the board ---------- */
 async function stop(id){
-  if(!stopIdOk(id)){location.hash='';return}
-  filter=null;
-  let s=info.get(id);
-  v.innerHTML=`<a class="back" href="#">← Your stops</a><div id="hd"></div><div id="ch" class="chips"></div><ol id="ls"><li class="muted">Loading live times…</li></ol><div class="bar"><span class="muted" id="up"></span><button class="ghost" id="rf">↻ Refresh</button></div>`;
-  const hd=()=>{document.getElementById('hd').innerHTML=s?`<div class="head">${flag(s)}<div><h2>${esc(s.name)}</h2>${s.towards?`<div class="sub">towards ${esc(s.towards)}</div>`:''}</div><button class="star" id="st" aria-pressed="${isSaved(id)}" aria-label="Save this stop">${isSaved(id)?'★':'☆'}</button></div>`:'';
-    const b=document.getElementById('st');if(b)b.onclick=()=>{if(isSaved(id))saved=saved.filter(x=>x.id!==id);else saved.push({id:s.id,name:s.name,letter:s.letter,towards:s.towards});persist();hd()}};
+  if(!okId(id)){location.replace('#');return}
+  filter=null;let s=info.get(id);
+  v.innerHTML=back+`<div id="hd"></div><div id="ch" class="chips"></div><p class="muted" id="ty" style="margin:0 0 4px"></p><ol id="ls"><li class="muted">Loading live times…</li></ol><div class="bar"><span class="muted" id="up"></span><button class="ghost" id="rf">↻ Refresh</button></div>`;
+  const hd=()=>{$('hd').innerHTML=s?`<div class="head">${flag(s)}<div><h2>${esc(s.name)}</h2>${s.towards?`<div class="sub">towards ${esc(s.towards)}</div>`:''}</div><button class="star" id="st" aria-pressed="${isSaved(id)}" aria-label="Save this stop">${isSaved(id)?'★':'☆'}</button></div>`:'';
+    const b=$('st');if(b)b.onclick=()=>{if(isSaved(id))saved=saved.filter(x=>x.id!==id);else saved.push({id:s.id,name:s.name,letter:s.letter,towards:s.towards});keep(KS,saved);hd()}};
   hd();
   try{const d=await get(`/StopPoint/${encodeURIComponent(id)}`);
-    if(d.stopType!==BUS){ // a stop area or station: show the actual stops inside it
-      const kids=[];(function walk(n){(n.children||[]).forEach(c=>{if(c.stopType===BUS&&(c.lines||[]).length)kids.push(toInfo(c));walk(c)})})(d);
-      kids.forEach(k=>info.set(k.id,k));
-      if(kids.length===1){location.replace('#stop/'+kids[0].id);return}
-      return list(d.commonName||'Choose a stop',kids)}
+    if(d.stopType!==BUS){const kids=[];(function walk(n){(n.children||[]).forEach(c=>{if(c.stopType===BUS&&(c.lines||[]).length)kids.push(toInfo(c));walk(c)})})(d);
+      kids.forEach(k=>info.set(k.id,k));if(kids.length===1){location.replace('#stop/'+kids[0].id);return}return list(d.commonName||'Choose a stop',kids)}
     s=toInfo(d);info.set(id,s);hd()}catch(e){}
   let arr=[];
-  const draw=()=>{
-    const a=live(arr), lines=[...new Set(a.map(x=>x.lineName))].sort((x,y)=>x.localeCompare(y,undefined,{numeric:true}));
+  const draw=()=>{const a=live(arr),lines=[...new Set(a.map(x=>x.lineName))].sort((x,y)=>x.localeCompare(y,undefined,{numeric:true}));
     if(filter&&!lines.includes(filter))filter=null;
-    document.getElementById('ch').innerHTML=lines.length>1?[`<button aria-pressed="${!filter}" data-l="">All</button>`,...lines.map(l=>`<button aria-pressed="${filter===l}" data-l="${esc(l)}">${esc(l)}</button>`)].join(''):'';
+    $('ch').innerHTML=lines.length>1?[`<button aria-pressed="${!filter}" data-l="">All</button>`,...lines.map(l=>`<button aria-pressed="${filter===l}" data-l="${esc(l)}">${esc(l)}</button>`)].join(''):'';
+    $('ty').textContent=filter?busType(filter):'';
     const shown=a.filter(x=>!filter||x.lineName===filter);
-    document.getElementById('ls').innerHTML=shown.length?shown.map(x=>{const w=when(x);return `<li class="arr"><span class="badge">${esc(x.lineName)}</span><span class="dest">${esc(x.destinationName)}</span><span class="when${w==='Due'?' due':''}">${w==='Due'?'Due':`${w}<small>min</small>`}</span></li>`}).join(''):'<li class="empty"><p>No buses due in the next half hour or so.</p><p class="muted">Late at night some routes stop; check back in a bit.</p></li>';
-  };
-  document.getElementById('ch').onclick=e=>{const b=e.target.closest('button');if(!b)return;filter=b.dataset.l||null;draw()};
-  const load=async()=>{
-    try{arr=await get(`/StopPoint/${encodeURIComponent(id)}/Arrivals`);draw();
-      document.getElementById('up').innerHTML=`<span class="pulse"></span>Updated ${new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}`}
-    catch(e){if(!arr.length)document.getElementById('ls').innerHTML=`<li>${fail(e,"document.getElementById('rf').click()")}</li>`;document.getElementById('up').textContent='Offline, showing last times'}};
-  document.getElementById('rf').onclick=load;
-  await load();every(load,30000);every(draw,10000);
+    $('ls').innerHTML=shown.length?shown.map(x=>{const w=when(x),t=busType(x.lineName);return `<li class="arr"><span class="badge">${esc(x.lineName)}</span><span><span class="dest">${esc(x.destinationName)}</span> ${conf(x)}${t?`<br><span class="sub">${esc(t)}</span>`:''}</span><span class="when${w==='Due'?' due':''}">${w==='Due'?'Due':`${w}<small>min</small>`}</span></li>`}).join(''):'<li class="empty"><p>No buses due in the next half hour or so.</p><p class="muted">Late at night some routes stop; check back in a bit.</p></li>'};
+  $('ch').onclick=e=>{const b=e.target.closest('button');if(!b)return;filter=b.dataset.l||null;draw()};
+  const ld=async()=>{try{arr=await get(`/StopPoint/${encodeURIComponent(id)}/Arrivals`);arr.forEach(note);draw();$('up').innerHTML=`<span class="pulse"></span>Updated ${hhmm(Date.now())}`}
+    catch(e){if(!arr.length)$('ls').innerHTML=`<li>${fail(e)}</li>`;$('up').textContent='Offline, showing last times'}};
+  $('rf').onclick=ld;await ld();every(ld,30000);every(draw,10000);
 }
 
 /* ---------- routing ---------- */
-function route(){
-  clear();window.scrollTo(0,0);
-  const h=decodeURIComponent(location.hash.slice(1));
+function route(){clear();window.scrollTo(0,0);
+  let h='';try{h=decodeURIComponent(location.hash.slice(1))}catch(e){}
   if(h.startsWith('stop/'))stop(h.slice(5));
+  else if(h.startsWith('go/'))go(h.slice(3));
   else if(h==='near')near();
-  else if(h.startsWith('find/')&&h.length>5)find(h.slice(5));
-  else{document.getElementById('q').value='';home()}
-}
-document.getElementById('f').onsubmit=e=>{e.preventDefault();const q=document.getElementById('q').value.trim();if(q){document.getElementById('q').blur();location.hash='find/'+encodeURIComponent(q)}};
-document.getElementById('nearBtn').onclick=()=>{here=null;location.hash==='#near'?route():location.hash='near'};
+  else if(h.startsWith('to/')&&h.length>3)whereTo(h.slice(3));
+  else{$('q').value='';home()}}
+$('f').onsubmit=e=>{e.preventDefault();const q=$('q').value.trim();if(q){$('q').blur();pend=null;location.hash='to/'+encodeURIComponent(q)}};
+$('nearBtn').onclick=()=>{here=null;location.hash==='#near'?route():location.hash='near'};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&timers.length)route()});
 addEventListener('hashchange',route);
-route();
+fetchJ('routes.json',8000).then(d=>{routes=d.routes||{};if(d.sourceDate)$('lbr').title='Correct to '+d.sourceDate}).catch(()=>{}).finally(route);
 }
 </script>
 </body>
