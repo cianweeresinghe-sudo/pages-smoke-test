@@ -137,7 +137,7 @@ button.conf::before{content:"?";font-size:11px;margin-right:4px;opacity:.7}
 .dir{flex:none;margin-left:auto;align-self:center;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--bg);color:var(--red)}
 .card .dist+.dir,.card .dir+.dist{margin-left:8px}
 .flag.place{background:var(--ink);color:var(--bg);display:grid;place-items:center}
-.lmap{height:230px;cursor:default;border-radius:14px;overflow:hidden;background:var(--card);z-index:0}
+.lmap{height:260px;border-radius:14px;overflow:hidden;background:var(--card);z-index:0}
 .lmap .leaflet-control-attribution{font-size:10px}
 :root[data-theme=dark] .lmap .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.85) contrast(.9)}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) .lmap .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.85) contrast(.9)}}
@@ -149,6 +149,8 @@ button.conf::before{content:"?";font-size:11px;margin-right:4px;opacity:.7}
 .mk i::before{content:"";position:absolute;left:8px;top:-13px;border:7px solid transparent;border-bottom:11px solid var(--red);filter:drop-shadow(0 0 1.5px #fff)}
 .mkpin{width:24px;height:30px;background:var(--ink);clip-path:path('M12 30C4 20 0 15 0 10a12 12 0 0 1 24 0c0 5-4 10-12 20z')}
 .mkyou{width:18px;height:18px;border-radius:50%;background:#2f7de1;box-shadow:0 0 0 3px #fff,0 0 0 9px rgba(47,125,225,.25)}
+.fitbtn{display:grid!important;place-items:center;width:34px;height:34px;background:#fff;color:#141416!important;margin-top:8px!important}
+.lmap .leaflet-bar a{width:34px;height:34px;line-height:34px}
 footer{max-width:720px;margin:0 auto;padding:4px max(4vw,14px) calc(env(safe-area-inset-bottom) + 28px);font-size:13px;color:var(--mute);text-align:center}
 footer a{color:inherit}
 @media(max-width:350px){.near span{display:none}}
@@ -164,7 +166,7 @@ footer a{color:inherit}
   <p class="hint">Type where you're going to plan a trip, or a stop or road name to see live times there.</p>
 </header>
 <main id="v" aria-live="polite"></main>
-<footer>Next bus v3.9 · live times from TfL · vehicle facts from <a href="http://www.londonbusroutes.net/details.htm" id="lbr">londonbusroutes.net</a> · places from OpenStreetMap</footer>
+<footer>Next bus v3.10 · live times from TfL · vehicle facts from <a href="http://www.londonbusroutes.net/details.htm" id="lbr">londonbusroutes.net</a> · places from OpenStreetMap</footer>
 <script>
 {
 const API='https://api.tfl.gov.uk', BUS='NaptanPublicBusCoachTram';
@@ -271,7 +273,7 @@ function stopMap(stops,pin){let pts=stops.filter(s=>s.lat!=null);if(!pts.length)
 function initMaps(){const todo=maps.splice(0);
   todo.forEach(mp=>{const el=$(mp.id);if(!el)return;
     leaflet().then(L=>{if(!document.body.contains(el))return;
-      const m=L.map(el,{zoomControl:false,scrollWheelZoom:false,dragging:false,touchZoom:false,doubleClickZoom:false,boxZoom:false,keyboard:false,tap:false,zoomSnap:.25,attributionControl:true});
+      const m=L.map(el,{zoomControl:true,scrollWheelZoom:false,dragging:true,touchZoom:true,doubleClickZoom:true,boxZoom:false,keyboard:true,tap:false,zoomSnap:.25,attributionControl:true});
       m.attributionControl.setPrefix('');
       L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(m);
       const b=[];
@@ -281,7 +283,11 @@ function initMaps(){const todo=maps.splice(0);
         mk.on('click',()=>{location.hash='stop/'+s.id});b.push([s.lat,s.lon])});
       if(mp.pin&&mp.pin.lat!=null){L.marker([+mp.pin.lat,+mp.pin.lon],{interactive:false,icon:L.divIcon({className:'mk-wrap',iconSize:[24,30],iconAnchor:[12,30],html:'<div class="mkpin"></div>'})}).addTo(m);b.push([+mp.pin.lat,+mp.pin.lon])}
       if(here){const dd=Math.hypot((here.lat-b[0][0])*110540,(here.lon-b[0][1])*69000);if(dd<1500){L.marker([here.lat,here.lon],{interactive:false,icon:L.divIcon({className:'mk-wrap',iconSize:[18,18],iconAnchor:[9,9],html:'<div class="mkyou"></div>'})}).addTo(m);b.push([here.lat,here.lon])}}
-      if(b.length===1)m.setView(b[0],18);else m.fitBounds(b,{paddingTopLeft:[30,40],paddingBottomRight:[30,26],maxZoom:19});
+      const fit=()=>{if(b.length===1)m.setView(b[0],18);else m.fitBounds(b,{paddingTopLeft:[30,40],paddingBottomRight:[30,26],maxZoom:19})};fit();
+      const Fit=L.Control.extend({options:{position:'topleft'},onAdd(){const a=L.DomUtil.create('a','leaflet-bar fitbtn');a.href='#';a.title='Show all stops';a.setAttribute('role','button');a.setAttribute('aria-label','Show all stops');
+        a.innerHTML='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
+        L.DomEvent.on(a,'click',e=>{L.DomEvent.preventDefault(e);L.DomEvent.stopPropagation(e);fit()});return a}});
+      new Fit().addTo(m);
       setTimeout(()=>m.invalidateSize(),200);
     }).catch(()=>{if(document.body.contains(el))el.outerHTML=stopSvg(mp.stops,mp.pin)})})}
 const walkLink=s=>s&&s.lat?`https://www.google.com/maps/dir/?api=1&destination=${(+s.lat).toFixed(6)},${(+s.lon).toFixed(6)}&travelmode=walking`:'';
@@ -491,7 +497,7 @@ $('f').onsubmit=e=>{e.preventDefault();const q=$('q').value.trim();if(q){$('q').
 $('nearBtn').onclick=()=>{here=null;location.hash==='#near'?route():location.hash='near'};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&timers.length)route()});
 addEventListener('hashchange',route);
-const APP_VERSION='3.9';
+const APP_VERSION='3.10';
 fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(d=>{if(d.v&&d.v!==APP_VERSION){
   let tried='';try{tried=sessionStorage.getItem('nb.upd')||''}catch(e){}
   if(tried!==d.v){try{sessionStorage.setItem('nb.upd',d.v)}catch(e){}location.replace(location.pathname+'?v='+encodeURIComponent(d.v)+location.hash)}}}).catch(()=>{});
