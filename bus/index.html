@@ -137,6 +137,18 @@ button.conf::before{content:"?";font-size:11px;margin-right:4px;opacity:.7}
 .dir{flex:none;margin-left:auto;align-self:center;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--bg);color:var(--red)}
 .card .dist+.dir,.card .dir+.dist{margin-left:8px}
 .flag.place{background:var(--ink);color:var(--bg);display:grid;place-items:center}
+.lmap{height:240px;border-radius:14px;overflow:hidden;background:var(--card);z-index:0}
+.lmap .leaflet-control-attribution{font-size:10px}
+:root[data-theme=dark] .lmap .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.85) contrast(.9)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .lmap .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.85) contrast(.9)}}
+.mk-wrap{background:none;border:0}
+.mk{position:relative;width:30px;height:30px}
+.mk b{position:absolute;inset:2px;border-radius:50%;background:var(--red);color:#fff;font:800 14px/26px Archivo,sans-serif;text-align:center;box-shadow:0 0 0 2px #fff,0 2px 6px rgba(0,0,0,.35)}
+.mk b.two{font-size:11px}
+.mk i{position:absolute;left:0;top:0;width:30px;height:30px;transform-origin:50% 50%}
+.mk i::before{content:"";position:absolute;left:8px;top:-13px;border:7px solid transparent;border-bottom:11px solid var(--red);filter:drop-shadow(0 0 1.5px #fff)}
+.mkpin{width:24px;height:30px;background:var(--ink);clip-path:path('M12 30C4 20 0 15 0 10a12 12 0 0 1 24 0c0 5-4 10-12 20z')}
+.mkyou{width:18px;height:18px;border-radius:50%;background:#2f7de1;box-shadow:0 0 0 3px #fff,0 0 0 9px rgba(47,125,225,.25)}
 footer{max-width:720px;margin:0 auto;padding:4px max(4vw,14px) calc(env(safe-area-inset-bottom) + 28px);font-size:13px;color:var(--mute);text-align:center}
 footer a{color:inherit}
 @media(max-width:350px){.near span{display:none}}
@@ -152,7 +164,7 @@ footer a{color:inherit}
   <p class="hint">Type where you're going to plan a trip, or a stop or road name to see live times there.</p>
 </header>
 <main id="v" aria-live="polite"></main>
-<footer>Next bus v3.7 · live times from TfL · vehicle facts from <a href="http://www.londonbusroutes.net/details.htm" id="lbr">londonbusroutes.net</a> · places from OpenStreetMap</footer>
+<footer>Next bus v3.8 · live times from TfL · vehicle facts from <a href="http://www.londonbusroutes.net/details.htm" id="lbr">londonbusroutes.net</a> · places from OpenStreetMap</footer>
 <script>
 {
 const API='https://api.tfl.gov.uk', BUS='NaptanPublicBusCoachTram';
@@ -226,7 +238,7 @@ function busIcons(line){const r=routes[String(line).toUpperCase()];if(!r)return'
   return `<span class="ico" title="${esc(busType(line))}">${d?`<span role="img" aria-label="${d}">${ICON[r.deck]}</span>`:''}<span class="pw ${pc}" role="img" aria-label="${esc(r.power)}">${ICON[r.power]||''}</span></span>`}
 const DEG={N:0,NE:45,E:90,SE:135,S:180,SW:225,W:270,NW:315},DIRW={N:'north',NE:'north-east',E:'east',SE:'south-east',S:'south',SW:'south-west',W:'west',NW:'north-west'};
 const arrow=c=>c in DEG?`<span class="dir" title="Buses head ${DIRW[c]}"><svg viewBox="0 0 24 24" width="22" height="22" style="transform:rotate(${DEG[c]}deg)" aria-hidden="true"><path d="M12 3 19 19 12 15 5 19Z" fill="currentColor"/></svg></span>`:'';
-function stopMap(stops,pin){
+function stopSvg(stops,pin){
   const pts=stops.filter(s=>s.lat!=null);if(!pts.length)return'';
   const W=340,H=210,P=34,lat0=pts.reduce((a,s)=>a+s.lat,0)/pts.length,cl=Math.cos(lat0*Math.PI/180);
   const xy=(la,lo)=>({x:(lo-pts[0].lon)*111320*cl,y:(la-pts[0].lat)*110540});
@@ -247,6 +259,29 @@ function stopMap(stops,pin){
     <g style="font:700 12px 'Atkinson Hyperlegible',sans-serif;fill:var(--mute)"><path d="M${W-20},16 l5,12 -5,-3 -5,3z" style="fill:var(--mute)"/><text x="${W-20}" y="42" text-anchor="middle">N</text>
     <path d="M14,${H-14} h${(m*sc).toFixed(1)}" style="stroke:var(--mute);stroke-width:2"/><text x="14" y="${H-20}">${m} m</text></g>${ex}${g}</svg>
     <figcaption>Arrows show which way buses go from each stop.${extra.some(a=>a.k==='pin')?' Black pin: '+esc(pin.label)+'.':''}${extra.some(a=>a.k==='you')?' Blue dot: you.':''} Tap a stop for its live times.</figcaption></figure>`}
+let LP=null,mapN=0;const maps=[];
+const leaflet=()=>LP||(LP=new Promise((ok,no)=>{const l=document.createElement('link');l.rel='stylesheet';l.href='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css';document.head.append(l);
+  const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js';s.onload=()=>window.L?ok(window.L):no(new Error('no map'));s.onerror=()=>{LP=null;no(new Error('map library blocked'))};document.head.append(s)}));
+function stopMap(stops,pin){const pts=stops.filter(s=>s.lat!=null);if(!pts.length)return'';
+  const id='map'+(++mapN);maps.push({id,stops:pts,pin});
+  const hasPin=pin&&pin.lat!=null;
+  return `<figure class="smap"><div class="lmap" id="${id}" role="region" aria-label="Map of the stops"></div><figcaption>Arrows show which way buses go from each stop.${hasPin?' Black pin: '+esc(pin.label)+'.':''}${here?' Blue dot: you.':''} Tap a stop for its live times.</figcaption></figure>`}
+function initMaps(){const todo=maps.splice(0);
+  todo.forEach(mp=>{const el=$(mp.id);if(!el)return;
+    leaflet().then(L=>{if(!document.body.contains(el))return;
+      const m=L.map(el,{scrollWheelZoom:false,dragging:!L.Browser.mobile,tap:false,zoomSnap:.5,attributionControl:true});
+      m.attributionControl.setPrefix('');
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(m);
+      const b=[];
+      mp.stops.forEach(s=>{const d=DEG[s.compass];
+        const icon=L.divIcon({className:'mk-wrap',iconSize:[30,30],iconAnchor:[15,15],html:`<div class="mk">${d!=null?`<i style="transform:rotate(${d}deg)"></i>`:''}<b class="${s.letter.length>1?'two':''}">${esc(s.letter||'•')}</b></div>`});
+        const mk=L.marker([s.lat,s.lon],{icon,keyboard:true,title:s.name+(s.letter?' stop '+s.letter:'')+(s.towards?', towards '+s.towards:''),riseOnHover:true}).addTo(m);
+        mk.on('click',()=>{location.hash='stop/'+s.id});b.push([s.lat,s.lon])});
+      if(mp.pin&&mp.pin.lat!=null){L.marker([+mp.pin.lat,+mp.pin.lon],{interactive:false,icon:L.divIcon({className:'mk-wrap',iconSize:[24,30],iconAnchor:[12,30],html:'<div class="mkpin"></div>'})}).addTo(m);b.push([+mp.pin.lat,+mp.pin.lon])}
+      if(here){const dd=Math.hypot((here.lat-b[0][0])*110540,(here.lon-b[0][1])*69000);if(dd<1500){L.marker([here.lat,here.lon],{interactive:false,icon:L.divIcon({className:'mk-wrap',iconSize:[18,18],iconAnchor:[9,9],html:'<div class="mkyou"></div>'})}).addTo(m);b.push([here.lat,here.lon])}}
+      if(b.length===1)m.setView(b[0],17);else m.fitBounds(b,{padding:[34,34],maxZoom:18});
+      setTimeout(()=>m.invalidateSize(),200);
+    }).catch(()=>{if(document.body.contains(el))el.outerHTML=stopSvg(mp.stops,mp.pin)})})}
 const walkLink=s=>s&&s.lat?`https://www.google.com/maps/dir/?api=1&destination=${(+s.lat).toFixed(6)},${(+s.lon).toFixed(6)}&travelmode=walking`:'';
 
 /* where am I? */
@@ -324,7 +359,7 @@ async function whereTo(q,mode='to'){
     const placesHtml=mode==='to'?`<div class="sec"><span class="ic">\u2192</span><h2>Go to a place</h2></div><p class="secsub">Plan a trip: when to leave and which bus.</p>`:`<h2>Where are you starting from?</h2>`;
     const P=placesHtml+(ps.length?ps.map((p,i)=>`<a class="card" href="#" data-p="${i}"><span class="flag place"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 22s-7-6.6-7-12a7 7 0 0 1 14 0c0 5.4-7 12-7 12z" fill="currentColor"/><circle cx="12" cy="10" r="2.6" style="fill:var(--ink)"/></svg></span><div><div class="sname">${esc(p.label)}</div><div class="sub">${esc(p.sub)}</div></div></a>`).join(''):`<div class="empty"><p>No places found for \u201c${esc(q)}\u201d.</p></div>`);
     const S=sm.length?`<div class="sec"><span class="ic" style="background:var(--red);color:#fff">\u25cf</span><h2>${nearTo?'Bus stops near '+esc(nearTo):'Bus stops'}</h2></div><p class="secsub">See live times at a stop. Each direction is a separate stop.</p>`+stopMap(sm.slice(0,8),nearTo?ps[0]:null)+sm.map(i=>`<a class="card" href="#stop/${esc(i.id)}">${flag(i)}<div><div class="sname">${esc(i.name)}</div>${i.towards?`<div class="sub">towards ${esc(i.towards)}</div>`:''}</div>${i.distance!=null?`<span class="dist">${Math.round(i.distance)} m</span>`:''}${arrow(i.compass)}</a>`).join(''):'';
-    v.innerHTML=back+P+S;
+    v.innerHTML=back+P+S;initMaps();
     v.querySelectorAll('[data-p]').forEach(a=>a.onclick=e=>{e.preventDefault();const p=ps[+a.dataset.p];
       if(mode==='to')pend={to:p};else if(pend)pend.from={...p,here:false};
       location.hash==='#go/new'?route():location.hash='go/new'})}
@@ -410,7 +445,7 @@ async function lineView(b,stopArr){
 }
 
 /* ---------- stops near me, and one stop's board ---------- */
-function list(title,stops){v.innerHTML=back+`<h2>${esc(title)}</h2>`+(stops.length?stopMap(stops.slice(0,8),null)+stops.map(s=>`<a class="card" href="#stop/${esc(s.id)}">${flag(s)}<div><div class="sname">${esc(s.name)}</div>${s.towards?`<div class="sub">towards ${esc(s.towards)}</div>`:''}</div>${s.distance!=null?`<span class="dist">${Math.round(s.distance)} m</span>`:''}${arrow(s.compass)}</a>`).join(''):'<div class="empty"><p>No bus stops found nearby.</p></div>')}
+function list(title,stops){v.innerHTML=back+`<h2>${esc(title)}</h2>`+(stops.length?stopMap(stops.slice(0,8),null)+stops.map(s=>`<a class="card" href="#stop/${esc(s.id)}">${flag(s)}<div><div class="sname">${esc(s.name)}</div>${s.towards?`<div class="sub">towards ${esc(s.towards)}</div>`:''}</div>${s.distance!=null?`<span class="dist">${Math.round(s.distance)} m</span>`:''}${arrow(s.compass)}</a>`).join(''):'<div class="empty"><p>No bus stops found nearby.</p></div>');initMaps()}
 async function near(){
   v.innerHTML='<p class="muted">Finding where you are…</p>';
   try{const c=await locate();v.innerHTML='<p class="muted">Looking for stops nearby…</p>';
