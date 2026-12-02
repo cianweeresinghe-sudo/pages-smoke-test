@@ -137,7 +137,7 @@ button.conf::before{content:"?";font-size:11px;margin-right:4px;opacity:.7}
 .dir{flex:none;margin-left:auto;align-self:center;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--bg);color:var(--red)}
 .card .dist+.dir,.card .dir+.dist{margin-left:8px}
 .flag.place{background:var(--ink);color:var(--bg);display:grid;place-items:center}
-.lmap{height:240px;border-radius:14px;overflow:hidden;background:var(--card);z-index:0}
+.lmap{height:230px;cursor:default;border-radius:14px;overflow:hidden;background:var(--card);z-index:0}
 .lmap .leaflet-control-attribution{font-size:10px}
 :root[data-theme=dark] .lmap .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.85) contrast(.9)}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) .lmap .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.85) contrast(.9)}}
@@ -164,7 +164,7 @@ footer a{color:inherit}
   <p class="hint">Type where you're going to plan a trip, or a stop or road name to see live times there.</p>
 </header>
 <main id="v" aria-live="polite"></main>
-<footer>Next bus v3.8 · live times from TfL · vehicle facts from <a href="http://www.londonbusroutes.net/details.htm" id="lbr">londonbusroutes.net</a> · places from OpenStreetMap</footer>
+<footer>Next bus v3.9 · live times from TfL · vehicle facts from <a href="http://www.londonbusroutes.net/details.htm" id="lbr">londonbusroutes.net</a> · places from OpenStreetMap</footer>
 <script>
 {
 const API='https://api.tfl.gov.uk', BUS='NaptanPublicBusCoachTram';
@@ -260,16 +260,18 @@ function stopSvg(stops,pin){
     <path d="M14,${H-14} h${(m*sc).toFixed(1)}" style="stroke:var(--mute);stroke-width:2"/><text x="14" y="${H-20}">${m} m</text></g>${ex}${g}</svg>
     <figcaption>Arrows show which way buses go from each stop.${extra.some(a=>a.k==='pin')?' Black pin: '+esc(pin.label)+'.':''}${extra.some(a=>a.k==='you')?' Blue dot: you.':''} Tap a stop for its live times.</figcaption></figure>`}
 let LP=null,mapN=0;const maps=[];
-const leaflet=()=>LP||(LP=new Promise((ok,no)=>{const l=document.createElement('link');l.rel='stylesheet';l.href='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css';document.head.append(l);
-  const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js';s.onload=()=>window.L?ok(window.L):no(new Error('no map'));s.onerror=()=>{LP=null;no(new Error('map library blocked'))};document.head.append(s)}));
-function stopMap(stops,pin){const pts=stops.filter(s=>s.lat!=null);if(!pts.length)return'';
+const leaflet=()=>LP||(LP=new Promise((ok,no)=>{const l=document.createElement('link');l.rel='stylesheet';l.href='vendor/leaflet.css';document.head.append(l);
+  const s=document.createElement('script');s.src='vendor/leaflet.js';s.onload=()=>window.L?ok(window.L):no(new Error('no map'));s.onerror=()=>{LP=null;no(new Error('map library blocked'))};document.head.append(s)}));
+function stopMap(stops,pin){let pts=stops.filter(s=>s.lat!=null);if(!pts.length)return'';
+  const a=pin&&pin.lat!=null?{lat:+pin.lat,lon:+pin.lon}:pts[0],far=s=>Math.hypot((s.lat-a.lat)*110540,(s.lon-a.lon)*69400)>900;
+  const away=pts.filter(far).length;pts=pts.filter(s=>!far(s));if(!pts.length)return'';
   const id='map'+(++mapN);maps.push({id,stops:pts,pin});
   const hasPin=pin&&pin.lat!=null;
-  return `<figure class="smap"><div class="lmap" id="${id}" role="region" aria-label="Map of the stops"></div><figcaption>Arrows show which way buses go from each stop.${hasPin?' Black pin: '+esc(pin.label)+'.':''}${here?' Blue dot: you.':''} Tap a stop for its live times.</figcaption></figure>`}
+  return `<figure class="smap"><div class="lmap" id="${id}" role="region" aria-label="Map of the stops"></div><figcaption>Arrows show which way buses go from each stop.${hasPin?' Black pin: '+esc(pin.label)+'.':''}${here?' Blue dot: you.':''} Tap a stop for its live times.${away?` ${away} more ${away===1?'stop is':'stops are'} further away, listed below.`:''}</figcaption></figure>`}
 function initMaps(){const todo=maps.splice(0);
   todo.forEach(mp=>{const el=$(mp.id);if(!el)return;
     leaflet().then(L=>{if(!document.body.contains(el))return;
-      const m=L.map(el,{scrollWheelZoom:false,dragging:!L.Browser.mobile,tap:false,zoomSnap:.5,attributionControl:true});
+      const m=L.map(el,{zoomControl:false,scrollWheelZoom:false,dragging:false,touchZoom:false,doubleClickZoom:false,boxZoom:false,keyboard:false,tap:false,zoomSnap:.25,attributionControl:true});
       m.attributionControl.setPrefix('');
       L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(m);
       const b=[];
@@ -279,7 +281,7 @@ function initMaps(){const todo=maps.splice(0);
         mk.on('click',()=>{location.hash='stop/'+s.id});b.push([s.lat,s.lon])});
       if(mp.pin&&mp.pin.lat!=null){L.marker([+mp.pin.lat,+mp.pin.lon],{interactive:false,icon:L.divIcon({className:'mk-wrap',iconSize:[24,30],iconAnchor:[12,30],html:'<div class="mkpin"></div>'})}).addTo(m);b.push([+mp.pin.lat,+mp.pin.lon])}
       if(here){const dd=Math.hypot((here.lat-b[0][0])*110540,(here.lon-b[0][1])*69000);if(dd<1500){L.marker([here.lat,here.lon],{interactive:false,icon:L.divIcon({className:'mk-wrap',iconSize:[18,18],iconAnchor:[9,9],html:'<div class="mkyou"></div>'})}).addTo(m);b.push([here.lat,here.lon])}}
-      if(b.length===1)m.setView(b[0],17);else m.fitBounds(b,{padding:[34,34],maxZoom:18});
+      if(b.length===1)m.setView(b[0],18);else m.fitBounds(b,{paddingTopLeft:[30,40],paddingBottomRight:[30,26],maxZoom:19});
       setTimeout(()=>m.invalidateSize(),200);
     }).catch(()=>{if(document.body.contains(el))el.outerHTML=stopSvg(mp.stops,mp.pin)})})}
 const walkLink=s=>s&&s.lat?`https://www.google.com/maps/dir/?api=1&destination=${(+s.lat).toFixed(6)},${(+s.lon).toFixed(6)}&travelmode=walking`:'';
@@ -489,6 +491,10 @@ $('f').onsubmit=e=>{e.preventDefault();const q=$('q').value.trim();if(q){$('q').
 $('nearBtn').onclick=()=>{here=null;location.hash==='#near'?route():location.hash='near'};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&timers.length)route()});
 addEventListener('hashchange',route);
+const APP_VERSION='3.9';
+fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(d=>{if(d.v&&d.v!==APP_VERSION){
+  let tried='';try{tried=sessionStorage.getItem('nb.upd')||''}catch(e){}
+  if(tried!==d.v){try{sessionStorage.setItem('nb.upd',d.v)}catch(e){}location.replace(location.pathname+'?v='+encodeURIComponent(d.v)+location.hash)}}}).catch(()=>{});
 fetchJ('routes.json',8000).then(d=>{routes=d.routes||{};if(d.sourceDate)$('lbr').title='Correct to '+d.sourceDate}).catch(()=>{}).finally(route);
 }
 </script>
