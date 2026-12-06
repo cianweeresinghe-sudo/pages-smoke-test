@@ -168,6 +168,7 @@ table.sc tr.tot td{border-top:4px solid var(--ink);color:var(--red)}
     </div>
     <div class="panel">
       <button class="primary" id="hostBtn">Start a new table</button>
+      <button class="gold" id="soloBtn">Play solo vs the café</button>
       <button class="ghost hidden" id="resumeBtn"></button>
     </div>
     <div class="panel">
@@ -618,6 +619,164 @@ const Posso = (() => {
     return !act(s, me, { type: 'discard', id: pick.id });
   }
 
+  // ---------- computer players ----------
+  function useful(hand, c) {
+    if (isWild(c)) return true;
+    const nat = hand.filter(x => !isWild(x) && x.id !== c.id);
+    if (nat.filter(x => x.r === c.r).length >= 1) return true;
+    return nat.some(x => x.s === c.s && Math.abs(x.r - c.r) <= 2 && x.r !== c.r);
+  }
+  function keepScore(hand, c) {
+    if (isWild(c)) return 100;
+    const nat = hand.filter(x => !isWild(x) && x.id !== c.id);
+    let k = nat.filter(x => x.r === c.r).length * 3;
+    k += nat.filter(x => x.s === c.s && x.r !== c.r && Math.abs(x.r - c.r) <= 2).length * 2;
+    return k;
+  }
+  function findGroups(hand, req) {
+    const used = new Set(), groups = [], runSuits = new Set();
+    for (const p of req.parts) {
+      const f = hand.filter(c => !used.has(c.id)), wild = f.filter(isWild), nat = f.filter(c => !isWild(c));
+      let best = null;
+      if (p.t === 'set') {
+        const by = {}; nat.forEach(c => (by[c.r] = by[c.r] || []).push(c));
+        for (const k in by) if (!best || by[k].length > best.length) best = by[k];
+        if (!best) return null;
+        const need = Math.max(0, p.n - best.length);
+        if (need > wild.length || need * 2 > p.n) return null;
+        best = [...best, ...wild.slice(0, need)];
+      } else {
+        let b = null;
+        for (const s of SUITS) {
+          if (runSuits.has(s)) continue;
+          for (let st = 3; st + p.n - 1 <= 14; st++) {
+            const g = [];
+            for (let x = st; x < st + p.n; x++) { const c = nat.find(c => c.s === s && c.r === x); if (c) g.push(c); }
+            if (!b || g.length > b.g.length) b = { g, s };
+          }
+        }
+        if (!b || !b.g.length) return null;
+        const need = p.n - b.g.length;
+        if (need > wild.length || need * 2 > p.n) return null;
+        runSuits.add(b.s);
+        best = [...b.g, ...wild.slice(0, need)];
+      }
+      if (buildPart(p, best).err) return null;
+      best.forEach(c => used.add(c.id)); groups.push(best.map(c => c.id));
+    }
+    if (req.allOut) {
+      // every leftover card must slot into one of the runs
+      let left = hand.filter(c => !used.has(c.id)), progress = true;
+      while (left.length && progress) {
+        progress = false;
+        for (let i = 0; i < left.length && !progress; i++) for (let k = 0; k < groups.length; k++) {
+          const ids = [...groups[k], left[i].id];
+          const cards = ids.map(id => hand.find(c => c.id === id));
+          if (!buildPart(req.parts[k], cards).err) { groups[k] = ids; left.splice(i, 1); progress = true; break; }
+        }
+      }
+      if (left.length) return null;
+    }
+    return groups;
+  }
+  // how far a hand is from the target (roughly: cards still missing)
+  function deficit(hand, req) {
+    const wild = hand.filter(isWild).length, nat = hand.filter(c => !isWild(c));
+    const bySuit = {}; SUITS.forEach(s => bySuit[s] = new Set(nat.filter(c => c.s === s).map(c => c.r)));
+    const win = (s, st, L) => { let k = 0; for (let x = st; x < st + L; x++) if (bySuit[s].has(x)) k++; return k; };
+    if (req.allOut) {
+      let best = 1e9;
+      for (const skip of SUITS) {
+        let outside = nat.filter(c => c.s === skip).length, gaps = 0;
+        for (const s of SUITS) {
+          if (s === skip) continue;
+          const ns = bySuit[s].size, dup = nat.filter(c => c.s === s).length - ns;
+          let bc = 1e9, bg = 0, bo = 0;
+          for (let L = 5; L <= 12; L++) for (let st = 3; st + L - 1 <= 14; st++) {
+            const k = win(s, st, L), o = ns - k + dup, g = L - k, cost = o + g;
+            if (cost < bc) { bc = cost; bg = g; bo = o; }
+          }
+          outside += bo; gaps += bg;
+        }
+        best = Math.min(best, outside + Math.max(0, gaps - wild));
+      }
+      return best;
+    }
+    let need = 0; const usedR = {}, usedS = new Set();
+    for (const p of req.parts) {
+      if (p.t === 'set') {
+        const by = {}; nat.forEach(c => { if (!usedR[c.r]) by[c.r] = (by[c.r] || 0) + 1; });
+        let br = null; for (const r in by) if (br == null || by[r] > by[br]) br = r;
+        const k = br == null ? 0 : Math.min(by[br], p.n); if (br != null) usedR[br] = 1;
+        need += p.n - k;
+      } else {
+        let b = 0, bs = null;
+        for (const s of SUITS) { if (usedS.has(s)) continue; for (let st = 3; st + p.n - 1 <= 14; st++) { const k = win(s, st, p.n); if (k > b) { b = k; bs = s; } } }
+        if (bs) usedS.add(bs);
+        need += p.n - b;
+      }
+    }
+    return Math.max(0, need - wild) + need * 0.01;
+  }
+  function bestDiscard(hand, req) {
+    let best = null, bd = 1e9;
+    for (const c of hand) {
+      if (isWild(c) && hand.some(x => !isWild(x))) continue;
+      const d = deficit(hand.filter(x => x !== c), req) - points(c) * 0.001;
+      if (d < bd) { bd = d; best = c; }
+    }
+    return { card: best, d: bd };
+  }
+  const improves = (hand, c, req) => bestDiscard([...hand, c], req).d < deficit(hand, req) - 0.5;
+
+  // one action for the computer player whose turn it is
+  function botStep(s) {
+    if (s.phase !== 'draw' && s.phase !== 'play') return false;
+    const me = s.turn, h = s.hands[me], req = REQS[s.hand];
+    if (!s.seats[me].bot) return false;
+    if (s.posso) return !act(s, me, { type: 'answer', yes: s.down[me] || !improves(h, s.posso.card, req) });
+    if (s.phase === 'draw') {
+      const top = s.pile[s.pile.length - 1];
+      const fromPile = top && !s.deadPile && !s.down[me] && improves(h, top, req);
+      return !act(s, me, { type: 'draw', from: fromPile ? 'pile' : 'stack' });
+    }
+    if (!s.down[me]) {
+      const g = findGroups(h, req);
+      if (g && !act(s, me, { type: 'goDown', groups: g }) && s.phase !== 'play') return true;
+    }
+    if (s.down[me]) {
+      let progress = true;
+      while (progress && s.phase === 'play') {
+        progress = false;
+        for (const c of [...s.hands[me]]) {
+          for (const m of s.melds) if (!act(s, me, { type: 'putDown', ids: [c.id], meld: m.id })) { progress = true; break; }
+          if (progress || s.phase !== 'play') break;
+        }
+      }
+      if (s.phase !== 'play') return true;
+    }
+    const hh = s.hands[me];
+    if (!hh.length) return true;
+    const pick = s.down[me]
+      ? [...hh].sort((a, b) => isWild(a) - isWild(b) || points(b) - points(a))[0]
+      : bestDiscard(hh, req).card;
+    return !act(s, me, { type: 'discard', id: pick.id });
+  }
+  // a computer player (not on turn) may shout Posso for a juicy discard
+  function botPosso(s) {
+    if (s.phase !== 'draw' || s.posso || s.possoLock || !s.pile.length) return false;
+    const top = s.pile[s.pile.length - 1], req = REQS[s.hand];
+    const n = s.seats.length;
+    for (let k = 1; k < n; k++) {
+      const i = (s.turn + k) % n;
+      if (!s.seats[i].bot || s.down[i]) continue;
+      const h = s.hands[i];
+      if (h.length > req.cards + 3) continue;
+      if (improves(h, top, req) && Math.random() < 0.6) return !act(s, i, { type: 'posso' });
+    }
+    return false;
+  }
+
   function viewFor(s, seat) {
     const v = { ...s };
     delete v.stack;
@@ -632,7 +791,7 @@ const Posso = (() => {
     return v;
   }
 
-  return { autoStep, REQS, reqText, partName, isWild, points, cardTxt, SUIT_SYM, RANK_TXT, buildPart, addToMeld, newGame, canStart, start, act, phantomStep, viewFor, realSeats };
+  return { autoStep, botStep, botPosso, findGroups, REQS, reqText, partName, isWild, points, cardTxt, SUIT_SYM, RANK_TXT, buildPart, addToMeld, newGame, canStart, start, act, phantomStep, viewFor, realSeats };
 })();
 if (typeof module !== 'undefined') module.exports = Posso;
 
@@ -720,6 +879,7 @@ function cardEl(c, opts = {}) {
 // ---------- networking ----------
 const PREFIX = 'posso-cian-';
 const TURN_MS = 45000; let turnT = null, deadline = 0, deadlineFor = -1, timerBase = null;
+let botT = null;
 let peer = null, isHost = false, state = null, conns = {}, online = {}, hostConn = null, code = null, view = null, phantomT = null, rejoinT = null, myName = '';
 
 function newCode() { const A = 'ABCDEFGHJKMNPQRSTUVWXYZ'; let s = ''; for (let i = 0; i < 4; i++) s += A[Math.floor(Math.random() * A.length)]; return s; }
@@ -806,7 +966,7 @@ function broadcast() {
   hostSave();
   // turn timer
   clearTimeout(turnT);
-  if (state.rules && state.rules.timer && state.seats && (state.phase === 'draw' || state.phase === 'play') && !state.seats[state.turn].phantom) {
+  if (state.rules && state.rules.timer && state.seats && (state.phase === 'draw' || state.phase === 'play') && !state.seats[state.turn].phantom && !state.seats[state.turn].bot) {
     if (deadlineFor !== state.turnNo) { deadlineFor = state.turnNo; deadline = Date.now() + TURN_MS; }
     turnT = setTimeout(() => { if (Posso.autoStep(state)) broadcast(); }, Math.max(0, deadline - Date.now()) + 50);
   }
@@ -814,17 +974,60 @@ function broadcast() {
   list.forEach((p, i) => {
     if (p.phantom) return;
     const v = Posso.viewFor(state, i);
-    v.online = list.map(q => q.phantom || q.id === myId || !!online[q.id]);
+    v.online = list.map(q => q.phantom || q.bot || q.id === myId || !!online[q.id]);
     v.code = code; v.hostId = myId;
     v.timeLeft = state.rules && state.rules.timer && deadlineFor === state.turnNo ? Math.max(0, deadline - Date.now()) : null;
     if (p.id === myId) receiveView(v);
     else if (conns[p.id] && conns[p.id].open) { try { conns[p.id].send({ t: 'view', v }); } catch {} }
   });
+  // computer players
+  clearTimeout(botT);
+  if (state.seats && (state.phase === 'draw' || state.phase === 'play')) {
+    const cur = state.seats[state.turn];
+    if (cur.bot) {
+      botT = setTimeout(() => {
+        if (state.phase === 'draw' && !state.posso && Posso.botPosso(state)) return broadcast();
+        if (Posso.botStep(state)) broadcast();
+      }, state.posso ? 1100 : state.phase === 'draw' ? 1000 : 1400);
+    } else if (state.phase === 'draw' && !state.posso && !state.possoLock && state.seats.some(p => p.bot)) {
+      botT = setTimeout(() => { if (Posso.botPosso(state)) broadcast(); }, 900);
+    }
+  }
   // phantoms
   clearTimeout(phantomT);
   if (state.seats && state.phase === 'draw' && state.seats[state.turn].phantom) {
     phantomT = setTimeout(() => { if (Posso.phantomStep(state)) broadcast(); }, state.posso ? 900 : 2600);
   }
+}
+
+const BOT_NAMES = ['Sister Ruth', 'Zio Franco', 'Nonna Pina'];
+function startSolo(name, nBots, espresso) {
+  peer && peer.destroy(); peer = null;
+  isHost = true; code = 'SOLO';
+  state = Posso.newGame(name, myId);
+  for (let i = 0; i < nBots; i++) state.players.push({ id: 'bot' + i, name: BOT_NAMES[i], bot: true });
+  state.rules.espresso = espresso;
+  Posso.start(state);
+  setNet('');
+  broadcast();
+}
+function resumeSolo(saved) { peer && peer.destroy(); peer = null; isHost = true; code = 'SOLO'; state = saved.state; broadcast(); }
+function openSolo() {
+  const n = getName(); if (!n) return;
+  let bots = 2, esp = true;
+  const render = () => openModal('solo',
+    h('h2', { text: 'Solo at the café' }),
+    h('div', { class: 'sub', text: 'You against the regulars. They shout Posso too.' }),
+    h('div', { class: 'rtitle', text: 'Opponents' }),
+    h('div', { class: 'row' }, [2, 3].map(k => h('button', { class: k === bots ? 'primary' : '', style: 'flex:1', onclick: () => { bots = k; render(); } }, `${k}`))),
+    h('div', { class: 'sub', text: BOT_NAMES.slice(0, bots).join(', ') }),
+    h('div', { class: 'rtitle', text: 'Length' }),
+    h('div', { class: 'row' },
+      h('button', { class: esp ? 'primary' : '', style: 'flex:1', onclick: () => { esp = true; render(); } }, 'Espresso 5'),
+      h('button', { class: !esp ? 'primary' : '', style: 'flex:1', onclick: () => { esp = false; render(); } }, 'Lungo 10')),
+    h('button', { class: 'gold', onclick: () => { closeModal(); store.del('posso-host'); startSolo(n, bots, esp); } }, 'Deal me in'),
+    h('button', { class: 'ghost', onclick: closeModal }, 'Cancel'));
+  render();
 }
 
 function guestJoin(c, name) {
@@ -874,7 +1077,7 @@ function send(a) {
 function leaveTable() {
   if (!isHost && hostConn && hostConn.open && view && view.phase === 'lobby') hostConn.send({ t: 'act', a: { type: 'leave' } });
   if (isHost) store.del('posso-host'); else store.del('posso-guest');
-  clearTimeout(rejoinT); clearTimeout(phantomT);
+  clearTimeout(rejoinT); clearTimeout(phantomT); clearTimeout(botT); clearTimeout(turnT);
   peer && peer.destroy(); peer = null; state = null; view = null; code = null; isHost = false;
   history.replaceState(null, '', location.pathname);
   closeModal(); setNet(''); show('home'); initHome();
@@ -932,6 +1135,7 @@ const RULE_INFO = {
 function renderLobby() {
   const v = view, host = v.hostId === myId;
   $('lobCode').textContent = v.code;
+  $('shareBtn').classList.toggle('hidden', v.code === 'SOLO');
   $('lobPlayers').replaceChildren(...v.players.map((p, i) => h('div', null, (i === 0 ? '👑 ' : '') + p.name + (p.id === myId ? ' (you)' : ''), v.online && v.online[i] === false ? ' · offline' : '')));
   $('lobRules').replaceChildren(h('div', { class: 'sub', text: host ? 'House rules' : 'House rules (host chooses)' }),
     ...Object.keys(RULE_INFO).map(k => h('label', { class: 'tog' },
@@ -1040,7 +1244,8 @@ function scoreTable(v) {
     h('tr', { class: 'tot' }, h('td', { text: 'Total' }), real.map(i => h('td', { text: v.scores[i] + (v.scores[i] > 500 ? ' 🚽' : '') }))));
 }
 function openScores() {
-  openModal('scores', h('h2', { text: 'Scores' }), scoreTable(view), h('div', { class: 'sub', style: 'color:#6b6157', text: 'Lowest total after ten hands wins. Over 500 and you\'re in the toilet.' }), h('button', { onclick: closeModal }, 'Close'));
+  openModal('scores', h('h2', { text: 'Scores' }), scoreTable(view), h('div', { class: 'sub', style: 'color:#6b6157', text: 'Lowest total after ten hands wins. Over 500 and you\'re in the toilet.' }), h('button', { onclick: closeModal }, 'Close'),
+    h('button', { class: 'ghost', onclick: () => { if (confirm(isHost && code !== 'SOLO' ? 'Leave and close this table for everyone?' : 'Leave this game?')) leaveTable(); } }, 'Leave table'));
 }
 
 function openHandOver() {
@@ -1189,6 +1394,7 @@ function getName() {
   if (!n) { toast('Pop your name in first'); $('nameIn').focus(); return null; }
   store.set('posso-name', n); return n;
 }
+$('soloBtn').onclick = openSolo;
 $('hostBtn').onclick = () => {
   const n = getName(); if (!n) return;
   store.del('posso-host');
@@ -1206,9 +1412,9 @@ function initHome() {
   if (q) $('codeIn').value = q.toUpperCase();
   const saved = store.get('posso-host');
   if (saved && saved.state && Date.now() - saved.at < 2 * 86400e3) {
-    $('resumeBtn').textContent = `Resume your table ${saved.code}`;
+    $('resumeBtn').textContent = saved.code === 'SOLO' ? 'Resume your solo game' : `Resume your table ${saved.code}`;
     $('resumeBtn').classList.remove('hidden');
-    $('resumeBtn').onclick = () => hostOpen(saved.code, saved.state, false);
+    $('resumeBtn').onclick = () => saved.code === 'SOLO' ? resumeSolo(saved) : hostOpen(saved.code, saved.state, false);
   } else $('resumeBtn').classList.add('hidden');
   const g = store.get('posso-guest');
   if (g && !q && !saved) { $('codeIn').value = g.code; }
