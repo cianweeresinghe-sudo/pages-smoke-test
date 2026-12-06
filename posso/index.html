@@ -1,0 +1,1140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#1c0f09">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+<title>Posso</title>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<style>
+:root{--esp:#2a1810;--esp2:#1c0f09;--cream:#f6e7c8;--ink:#1c0f09;--red:#d7263d;--pist:#8cc63f;--pink:#ff4fa3;--teal:#2ec4b6;--mus:#f4b942;--card:#fff4dc;--px:3px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--esp);color:var(--cream);font:22px/1.05 "VT323",ui-monospace,monospace;overscroll-behavior:none;image-rendering:pixelated}
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.pf{font-family:"Press Start 2P",monospace}
+button{font:10px/1.2 "Press Start 2P",monospace;border:0;border-radius:0;padding:12px 12px;background:var(--cream);color:var(--ink);cursor:pointer;text-transform:uppercase;
+ box-shadow:0 calc(-1*var(--px)) 0 0 var(--ink),0 var(--px) 0 0 var(--ink),calc(-1*var(--px)) 0 0 0 var(--ink),var(--px) 0 0 0 var(--ink),inset 0 calc(-1*var(--px)) 0 0 rgba(0,0,0,.25);margin:var(--px)}
+button:active{transform:translateY(2px);box-shadow:0 calc(-1*var(--px)) 0 0 var(--ink),0 var(--px) 0 0 var(--ink),calc(-1*var(--px)) 0 0 0 var(--ink),var(--px) 0 0 0 var(--ink)}
+button:disabled{opacity:.35}
+button.primary{background:var(--red);color:#fff}
+button.gold{background:var(--mus);color:var(--ink)}
+button.ghost{background:var(--esp2);color:var(--cream)}
+input{font:24px "VT323",monospace;padding:10px 12px;border:0;border-radius:0;width:100%;background:var(--card);color:var(--ink);outline:none;
+ box-shadow:0 calc(-1*var(--px)) 0 0 var(--ink),0 var(--px) 0 0 var(--ink),calc(-1*var(--px)) 0 0 0 var(--ink),var(--px) 0 0 0 var(--ink),inset var(--px) var(--px) 0 0 rgba(0,0,0,.12)}
+input::placeholder{color:#a08a6a}
+h1{font:400 40px/1 "Press Start 2P",monospace;margin:0;color:var(--pink);text-shadow:0 0 6px var(--pink),0 0 18px rgba(255,79,163,.6),4px 4px 0 var(--esp2);letter-spacing:2px}
+.hidden{display:none!important}
+.screen{min-height:100%;display:flex;flex-direction:column}
+.gingham{background-color:#f4ead6;background-image:linear-gradient(90deg,rgba(215,38,61,.55) 50%,transparent 50%),linear-gradient(rgba(215,38,61,.55) 50%,transparent 50%);background-size:24px 24px}
+.center{max-width:420px;margin:0 auto;padding:22px 18px;display:flex;flex-direction:column;gap:14px;width:100%}
+.sub{color:#e8cfa4;font-size:20px}
+.panel{background:var(--esp);padding:14px;display:flex;flex-direction:column;gap:10px;
+ box-shadow:0 -4px 0 0 var(--ink),0 4px 0 0 var(--ink),-4px 0 0 0 var(--ink),4px 0 0 0 var(--ink),6px 8px 0 0 rgba(0,0,0,.35);margin:4px}
+.row{display:flex;gap:8px;align-items:center}
+.code{font:28px/1 "Press Start 2P",monospace;letter-spacing:6px;text-align:center;color:var(--mus);text-shadow:3px 3px 0 var(--esp2)}
+.plist div{padding:5px 0;border-bottom:2px dashed rgba(246,231,200,.2)}
+label.tog{display:flex;gap:10px;align-items:flex-start;font-size:20px}
+label.tog input{width:22px;height:22px;margin-top:2px;accent-color:var(--red);box-shadow:none}
+.sign{display:flex;flex-direction:column;align-items:center;gap:8px;padding:18px 10px 14px;background:var(--esp2);
+ box-shadow:0 -4px 0 0 var(--ink),0 4px 0 0 var(--ink),-4px 0 0 0 var(--ink),4px 0 0 0 var(--ink),6px 8px 0 0 rgba(0,0,0,.35);margin:4px}
+.sign .bar{font:10px "Press Start 2P",monospace;color:var(--teal);text-shadow:0 0 6px var(--teal);letter-spacing:3px}
+.flick{animation:flick 6s infinite steps(1)}
+@keyframes flick{0%,92%,96%,100%{opacity:1}93%,95%{opacity:.35}}
+.sprite{display:block;image-rendering:pixelated}
+.steam{animation:steam 1.2s infinite steps(2)}
+@keyframes steam{50%{transform:translateY(-3px)}}
+/* game */
+#game{height:100%;display:flex;flex-direction:column}
+.top{display:flex;align-items:center;gap:6px;padding:6px 8px;background:var(--esp2);border-bottom:4px solid var(--ink)}
+.top .req{flex:1;font-size:19px;line-height:1}
+.top .req b{color:var(--mus);font-weight:400}
+.top button{padding:8px;font-size:8px;margin:3px}
+.awning{height:12px;background:repeating-linear-gradient(90deg,var(--red) 0 16px,var(--cream) 16px 32px);border-bottom:4px solid var(--ink)}
+.players{display:flex;gap:8px;overflow-x:auto;padding:8px 10px;scrollbar-width:none;background:var(--esp)}
+.pchip{flex:0 0 auto;background:var(--esp2);padding:6px 9px;font-size:18px;min-width:78px;line-height:1;
+ box-shadow:0 -3px 0 0 var(--ink),0 3px 0 0 var(--ink),-3px 0 0 0 var(--ink),3px 0 0 0 var(--ink);margin:3px}
+.pchip.turn{background:var(--teal);color:var(--ink)}
+.pchip .n{font:8px/1.4 "Press Start 2P",monospace;white-space:nowrap;margin-bottom:2px}
+.pchip.off{opacity:.45}
+.status{margin:4px 12px 0;padding:8px 10px;background:var(--esp2);font-size:20px;text-align:center;line-height:1;
+ box-shadow:0 -3px 0 0 var(--ink),0 3px 0 0 var(--ink),-3px 0 0 0 var(--ink),3px 0 0 0 var(--ink)}
+.status.me{background:var(--mus);color:var(--ink)}
+.table{flex:1;overflow-y:auto;padding:8px 10px;display:flex;flex-direction:column;gap:8px;min-height:90px;
+ background-color:#ead9b8;background-image:linear-gradient(90deg,rgba(215,38,61,.38) 50%,transparent 50%),linear-gradient(rgba(215,38,61,.38) 50%,transparent 50%);background-size:32px 32px;
+ border-top:4px solid var(--ink);border-bottom:4px solid var(--ink)}
+.owner{font:8px "Press Start 2P",monospace;color:var(--ink);background:var(--cream);align-self:flex-start;padding:4px 6px;margin-top:2px;box-shadow:2px 2px 0 var(--ink)}
+.meld{display:flex;flex-wrap:wrap;gap:3px;padding:6px;background:rgba(28,15,9,.78);outline:3px solid transparent}
+.meld.target{outline-color:var(--mus);animation:pulse .8s infinite steps(2);cursor:pointer}
+@keyframes pulse{50%{outline-color:var(--pink)}}
+.empty{color:var(--ink);font-size:22px;text-align:center;padding:16px;background:rgba(246,231,200,.85);align-self:center;margin-top:12px;box-shadow:3px 3px 0 var(--ink)}
+.deckrow{display:flex;gap:14px;justify-content:center;align-items:center;padding:8px 10px;background:var(--esp)}
+.pilebox{display:flex;flex-direction:column;align-items:center;gap:4px;font:7px "Press Start 2P",monospace;color:#e8cfa4;text-transform:uppercase}
+.posso{font-size:12px;padding:14px 12px;background:var(--pink);color:#fff;text-shadow:2px 2px 0 #8a1c55;animation:blink 1s infinite steps(2)}
+@keyframes blink{50%{background:#ff7fbd}}
+.handwrap{background:var(--esp2);padding:6px 8px 10px;border-top:4px solid var(--ink)}
+.handbar{display:flex;gap:4px;align-items:center;margin-bottom:4px;font-size:18px;color:#e8cfa4}
+.handbar .sp{flex:1}
+.handbar button{padding:6px 7px;font-size:7px}
+.hand{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;max-height:42vh;overflow-y:auto;padding:12px 4px 4px}
+.actions{display:flex;gap:10px;margin-top:6px}
+.actions button{flex:1}
+/* cards */
+.c{width:44px;height:62px;background:var(--card);color:var(--ink);position:relative;flex:0 0 auto;user-select:none;margin:3px;
+ box-shadow:0 -3px 0 0 var(--ink),0 3px 0 0 var(--ink),-3px 0 0 0 var(--ink),3px 0 0 0 var(--ink),5px 6px 0 0 rgba(0,0,0,.35)}
+.c .r{position:absolute;top:5px;left:5px;font:13px/1 "Press Start 2P",monospace}
+.c .s{position:absolute;bottom:5px;right:5px;width:21px;height:21px}
+.c .s svg{width:100%;height:100%;display:block}
+.c.red{color:var(--red)}
+.c.wild{background:#fff0a8}
+.c.wild::before{content:"";position:absolute;inset:0;box-shadow:inset 0 0 0 3px var(--mus)}
+.c.jk .r{font-size:6px;top:7px;left:4px;letter-spacing:-.5px}
+.c.jk .s{color:var(--pink)}
+.c.sel{transform:translateY(-10px);background:#d6fff9;box-shadow:0 -3px 0 0 var(--pink),0 3px 0 0 var(--pink),-3px 0 0 0 var(--pink),3px 0 0 0 var(--pink),5px 12px 0 0 rgba(0,0,0,.35)}
+.c.new::after{content:"NEW";position:absolute;top:-10px;right:-8px;font:6px "Press Start 2P",monospace;background:var(--pink);color:#fff;padding:2px}
+.c.mini{width:30px;height:42px;margin:2px;box-shadow:0 -2px 0 0 var(--ink),0 2px 0 0 var(--ink),-2px 0 0 0 var(--ink),2px 0 0 0 var(--ink)}
+.c.mini .r{font-size:9px;top:3px;left:3px}.c.mini .s{width:14px;height:14px;bottom:3px;right:3px}
+.c.mini.jk .r{font-size:4px;top:4px;left:2px}
+.c.big{width:58px;height:82px}.c.big .r{font-size:17px;top:7px;left:7px}.c.big .s{width:28px;height:28px;bottom:7px;right:7px}
+.c.big.jk .r{font-size:8px}
+.back{width:58px;height:82px;margin:3px;display:flex;align-items:center;justify-content:center;font:11px "Press Start 2P",monospace;color:#fff;text-shadow:2px 2px 0 var(--ink);
+ background-color:var(--cream);background-image:linear-gradient(90deg,rgba(215,38,61,.9) 50%,transparent 50%),linear-gradient(rgba(215,38,61,.9) 50%,transparent 50%);background-size:12px 12px;
+ box-shadow:0 -3px 0 0 var(--ink),0 3px 0 0 var(--ink),-3px 0 0 0 var(--ink),3px 0 0 0 var(--ink),inset 0 0 0 4px var(--cream),5px 6px 0 0 rgba(0,0,0,.35)}
+.back span{background:var(--ink);padding:4px 5px}
+.tap{cursor:pointer}
+.tap.glow,.back.glow{animation:glow .7s infinite steps(2)}
+@keyframes glow{50%{box-shadow:0 -3px 0 0 var(--mus),0 3px 0 0 var(--mus),-3px 0 0 0 var(--mus),3px 0 0 0 var(--mus),0 0 0 7px var(--mus),inset 0 0 0 4px var(--cream)}}
+/* modal */
+.modal{position:fixed;inset:0;background:rgba(20,8,4,.72);display:flex;align-items:flex-end;justify-content:center;z-index:20}
+.sheet{background:var(--cream);color:var(--ink);width:100%;max-width:560px;max-height:92vh;overflow-y:auto;padding:16px 14px calc(16px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;font-size:21px;
+ border-top:6px solid var(--ink);box-shadow:inset 0 10px 0 var(--red)}
+@media (min-width:700px){.modal{align-items:center}.sheet{border:6px solid var(--ink)}}
+.sheet h2{margin:8px 0 0;font:14px/1.4 "Press Start 2P",monospace;color:var(--red)}
+.sheet .sub{color:#6b5034}
+.slot{padding:8px;min-height:74px;cursor:pointer;background:#fff8e8;outline:3px dashed #b99a6a;margin:3px}
+.slot.ok{outline:3px solid var(--pist);background:#eef9df}
+.slot.bad{outline-color:var(--mus)}
+.slot .lbl{font:8px/1.4 "Press Start 2P",monospace;margin-bottom:4px;display:flex;justify-content:space-between;gap:6px}
+.slot .msg{color:#9a5a00;font:18px/1 "VT323",monospace}
+.slot .cards{display:flex;flex-wrap:wrap;gap:2px}
+table.sc{border-collapse:collapse;width:100%;font-size:20px}
+table.sc th,table.sc td{padding:4px;text-align:right;border-bottom:2px dashed #c9ae84}
+table.sc th{font:7px "Press Start 2P",monospace}
+table.sc th:first-child,table.sc td:first-child{text-align:left}
+table.sc tr.tot td{border-top:4px solid var(--ink);color:var(--red)}
+.toast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translateX(-50%);background:var(--ink);color:var(--mus);padding:10px 14px;z-index:50;font-size:20px;max-width:90%;text-align:center;box-shadow:0 0 0 3px var(--mus)}
+.log{font-size:18px;color:#e8cfa4;padding:4px 14px;min-height:22px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:var(--esp)}
+.net{position:fixed;bottom:calc(4px + env(safe-area-inset-bottom));left:0;right:0;text-align:center;font-size:17px;color:#c9ae84;z-index:5;pointer-events:none}
+.net.ok.ingame{display:none}
+.net.ingame:not(.ok){top:calc(48px + env(safe-area-inset-top));bottom:auto;background:var(--red);color:#fff;padding:3px}
+.sheet button:not(.primary):not(.gold):not(.ghost){background:#ead9b8}
+.sheet button.ghost{background:var(--cream);color:var(--ink)}
+.rules-ref{font-size:20px;line-height:1.1}
+.rules-ref h3{margin:12px 0 4px;font:9px "Press Start 2P",monospace;color:var(--red)}
+.top button,.handbar button{box-shadow:0 -2px 0 0 #6b5034,0 2px 0 0 #6b5034,-2px 0 0 0 #6b5034,2px 0 0 0 #6b5034}
+.mute{position:fixed;top:calc(18px + env(safe-area-inset-top));right:8px;z-index:6;padding:8px;font-size:9px}
+</style>
+</head>
+<body>
+
+<!-- HOME -->
+<div id="home" class="screen gingham">
+  <div class="awning"></div>
+  <div class="center">
+    <div class="sign"><div class="bar flick">★ CAFFÈ · BAR ★</div><h1 class="flick">POSSO</h1><div id="cup"></div><div class="sub" style="text-align:center">Hypercharged rummy · 2–8 players</div></div>
+    <div class="panel">
+      <input id="nameIn" placeholder="Your name" maxlength="14" autocomplete="off">
+    </div>
+    <div class="panel">
+      <button class="primary" id="hostBtn">Start a new table</button>
+      <button class="ghost hidden" id="resumeBtn"></button>
+    </div>
+    <div class="panel">
+      <div class="sub">Join a friend's table</div>
+      <div class="row"><input id="codeIn" placeholder="CODE" maxlength="4" style="text-transform:uppercase;letter-spacing:4px;text-align:center"><button class="gold" id="joinBtn">Join</button></div>
+    </div>
+    <button class="ghost" id="rulesBtn1">How to play</button>
+  </div>
+</div>
+
+<!-- LOBBY -->
+<div id="lobby" class="screen gingham hidden">
+  <div class="awning"></div>
+  <div class="center">
+    <div class="sign"><div class="bar">TAVOLO</div><div class="code" id="lobCode"></div></div>
+    <button class="ghost" id="shareBtn">Share invite link</button>
+    <div class="panel"><div class="sub">At the table</div><div class="plist" id="lobPlayers"></div></div>
+    <div class="panel" id="lobRules"></div>
+    <div id="lobMsg" class="sub" style="text-align:center"></div>
+    <button class="primary" id="startBtn">Deal</button>
+    <button class="ghost" id="leaveBtn">Leave</button>
+  </div>
+</div>
+
+<!-- GAME -->
+<div id="game" class="hidden">
+  <div class="awning"></div>
+  <div class="top">
+    <div class="req" id="reqTxt"></div>
+    <button class="ghost" id="muteBtn2">♪</button>
+    <button class="ghost" id="rulesBtn2">?</button>
+    <button class="ghost" id="scoresBtn">Scores</button>
+  </div>
+  <div class="players" id="players"></div>
+  <div class="status" id="status"></div>
+  <div class="log" id="logline"></div>
+  <div class="table" id="table"></div>
+  <div class="deckrow">
+    <div class="pilebox"><div class="back tap" id="stack"><span id="stackCt"></span></div><span id="stackN"></span></div>
+    <div class="pilebox"><div id="pile"></div><span id="pileN">pile</span></div>
+    <button class="posso hidden" id="possoBtn">Posso?</button>
+  </div>
+  <div class="handwrap">
+    <div class="handbar"><span id="handInfo"></span><span class="sp"></span><button class="ghost" id="sortSuit">Suit</button><button class="ghost" id="sortRank">Rank</button><button class="ghost" id="clearSel">Clear</button></div>
+    <div class="hand" id="hand"></div>
+    <div class="actions">
+      <button class="gold" id="downBtn">Go down</button>
+      <button class="primary" id="discardBtn">Discard</button>
+    </div>
+  </div>
+</div>
+
+<div id="modalRoot"></div>
+<div class="net" id="net"></div>
+<button class="ghost mute" id="muteBtn">♪</button>
+
+<script>
+// ===== Posso rules engine (pure, host-authoritative) =====
+const Posso = (() => {
+  const SUITS = ['S', 'H', 'D', 'C'];
+  const SUIT_SYM = { S: '♠', H: '♥', D: '♦', C: '♣', J: '★' };
+  const RANK_TXT = { 0: 'JKR', 2: '2', 11: 'J', 12: 'Q', 13: 'K', 14: 'A' };
+  const REQS = [null,
+    { cards: 7, parts: [{ t: 'set', n: 3 }, { t: 'set', n: 3 }] },
+    { cards: 8, parts: [{ t: 'set', n: 3 }, { t: 'run', n: 4 }] },
+    { cards: 9, parts: [{ t: 'set', n: 4 }, { t: 'set', n: 4 }] },
+    { cards: 10, parts: [{ t: 'set', n: 4 }, { t: 'run', n: 5 }] },
+    { cards: 11, parts: [{ t: 'run', n: 5 }, { t: 'run', n: 5 }] },
+    { cards: 12, parts: [{ t: 'run', n: 8 }, { t: 'set', n: 3 }] },
+    { cards: 13, parts: [{ t: 'set', n: 4 }, { t: 'set', n: 4 }, { t: 'set', n: 4 }] },
+    { cards: 14, parts: [{ t: 'set', n: 4 }, { t: 'set', n: 4 }, { t: 'run', n: 5 }] },
+    { cards: 15, parts: [{ t: 'run', n: 5 }, { t: 'run', n: 5 }, { t: 'set', n: 4 }] },
+    { cards: 16, parts: [{ t: 'run', n: 5 }, { t: 'run', n: 5 }, { t: 'run', n: 5 }], allOut: true },
+  ];
+  const partName = p => p.t === 'set' ? `${p.n} of a kind` : `run of ${p.n}`;
+  const reqText = h => {
+    const r = REQS[h];
+    let s = r.parts.map(partName).join(' + ');
+    if (r.parts.filter(p => p.t === 'run').length > 1) s += ' (different suits)';
+    if (r.allOut) s = '3 runs of 5+ (different suits), go down & out at once, no discard';
+    return s;
+  };
+
+  const isWild = c => c.r === 0 || c.r === 2;
+  const points = c => c.r === 0 ? 0 : c.r === 2 ? 20 : c.r === 14 ? 15 : c.r >= 8 ? 10 : 5;
+  const cardTxt = c => c.r === 0 ? 'Joker' : (RANK_TXT[c.r] || String(c.r)) + SUIT_SYM[c.s];
+
+  function rnd(n) {
+    if (typeof crypto !== 'undefined' && crypto.getRandomValues) {
+      const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % n;
+    }
+    return Math.floor(Math.random() * n);
+  }
+  function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+  function gauss() { let u = 0, v = 0; while (!u) u = Math.random(); while (!v) v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
+
+  function buildDeck(n) {
+    const d = [];
+    for (let k = 0; k < n; k++) {
+      for (const s of SUITS) for (let r = 2; r <= 14; r++) d.push({ id: `${k}${s}${r}`, r, s });
+      d.push({ id: `${k}J0a`, r: 0, s: 'J' }, { id: `${k}J0b`, r: 0, s: 'J' });
+    }
+    return shuffle(d);
+  }
+
+  // ---------- meld validation ----------
+  function buildSet(cards, minN, strict) {
+    if (cards.length < minN) return { err: `Need at least ${minN} cards` };
+    const nat = cards.filter(c => !isWild(c)), w = cards.length - nat.length;
+    if (!nat.length) return { err: 'Needs at least one natural card' };
+    if (nat.some(c => c.r !== nat[0].r)) return { err: 'Of-a-kind cards must share a rank' };
+    if (strict && w * 2 > cards.length) return { err: 'No more than half wild' };
+    return { meld: { t: 'set', rank: nat[0].r, cards: [...nat, ...cards.filter(isWild)] } };
+  }
+  function buildRun(cards, minN, strict) {
+    const L = cards.length;
+    if (L < minN) return { err: `Need at least ${minN} cards` };
+    if (L > 12) return { err: 'A run is at most 3 to Ace (12 cards)' };
+    const nat = cards.filter(c => !isWild(c)), wilds = cards.filter(isWild);
+    if (!nat.length) return { err: 'Needs at least one natural card' };
+    if (nat.some(c => c.s !== nat[0].s)) return { err: 'A run must be one suit' };
+    if (strict && wilds.length * 2 > L) return { err: 'No more than half wild' };
+    const ranks = nat.map(c => c.r);
+    if (new Set(ranks).size !== ranks.length) return { err: 'Duplicate card in run' };
+    const mn = Math.min(...ranks), mx = Math.max(...ranks), span = mx - mn + 1;
+    if (span > L) return { err: 'Not enough wilds to fill the gaps' };
+    let extra = L - span;
+    const hi = Math.min(extra, 14 - mx); extra -= hi;
+    if (mn - extra < 3) return { err: "Run won't fit between 3 and Ace" };
+    const start = mn - extra, out = [];
+    const byRank = {}; nat.forEach(c => byRank[c.r] = c);
+    let wi = 0;
+    for (let r = start; r < start + L; r++) out.push(byRank[r] || wilds[wi++]);
+    return { meld: { t: 'run', suit: nat[0].s, start, cards: out } };
+  }
+  function buildPart(part, cards, strict = true) {
+    return part.t === 'set' ? buildSet(cards, part.n, strict) : buildRun(cards, part.n, strict);
+  }
+
+  // add one card to a meld (mutates a copy); returns new meld or error
+  function addToMeld(m, c) {
+    m = { ...m, cards: [...m.cards] };
+    if (m.t === 'set') {
+      if (isWild(c) || c.r === m.rank) { m.cards.push(c); return { meld: m }; }
+      return { err: `${cardTxt(c)} doesn't match` };
+    }
+    const end = m.start + m.cards.length - 1;
+    const placeWild = w => {
+      if (end < 14 && m.start + m.cards.length - 1 < 14) { m.cards.push(w); return true; }
+      if (m.start > 3) { m.cards.unshift(w); m.start--; return true; }
+      return false;
+    };
+    if (isWild(c)) return placeWild(c) ? { meld: m } : { err: 'That run is full (3 to Ace)' };
+    if (c.s !== m.suit) return { err: 'Wrong suit for that run' };
+    if (c.r === m.start - 1 && c.r >= 3) { m.cards.unshift(c); m.start--; return { meld: m }; }
+    if (c.r === end + 1 && c.r <= 14) { m.cards.push(c); return { meld: m }; }
+    if (c.r >= m.start && c.r <= end) {
+      const i = c.r - m.start, old = m.cards[i];
+      if (!isWild(old)) return { err: `${cardTxt(c)} is already in that run` };
+      m.cards[i] = c;
+      // wild must stay in the run: slide to an end
+      const e2 = m.start + m.cards.length - 1;
+      if (e2 < 14) { m.cards.push(old); return { meld: m }; }
+      if (m.start > 3) { m.cards.unshift(old); m.start--; return { meld: m }; }
+      return { err: 'Run is full, the wild has nowhere to move' };
+    }
+    return { err: `${cardTxt(c)} doesn't connect to that run` };
+  }
+
+  // ---------- state ----------
+  function newGame(hostName, hostId) {
+    return {
+      v: 1, phase: 'lobby',
+      players: [{ id: hostId, name: hostName }],
+      rules: { cutToLead: true, deadCard: false, noPossoDown: false, phantom2: true },
+      log: [], scores: [], history: [],
+    };
+  }
+  const log = (s, m) => { s.log.push(m); if (s.log.length > 40) s.log.shift(); };
+  const realSeats = s => s.seats.map((p, i) => p.phantom ? -1 : i).filter(i => i >= 0);
+  const nextSeat = (s, i) => (i + 1) % s.seats.length;
+  const nextReal = (s, i) => { let j = i; do { j = nextSeat(s, j); } while (s.seats[j].phantom); return j; };
+  const nm = (s, i) => s.seats[i].name;
+
+  function canStart(s) {
+    const n = s.players.length;
+    if (n === 2) return s.rules.phantom2 ? null : 'Turn on 2-player mode, or get a third player';
+    if (n < 2) return 'Need at least 2 players';
+    if (n > 8) return 'Maximum 8 players';
+    return null;
+  }
+
+  function start(s) {
+    const e = canStart(s); if (e) return e;
+    if (s.players.length === 2) {
+      const [a, b] = s.players;
+      s.seats = [{ ...a }, { name: 'Phantom A', phantom: true }, { ...b }, { name: 'Phantom B', phantom: true }];
+    } else s.seats = s.players.map(p => ({ ...p }));
+    s.scores = s.seats.map(() => 0);
+    s.history = [];
+    s.hand = 0;
+    const real = realSeats(s);
+    s.dealer = real[rnd(real.length)];
+    log(s, `${nm(s, s.dealer)} won the cut and deals first`);
+    deal(s, true);
+    return null;
+  }
+
+  function deal(s, first) {
+    s.hand++;
+    if (!first) s.dealer = nextReal(s, s.dealer);
+    const req = REQS[s.hand], nReal = realSeats(s).length;
+    const decks = s.seats.some(p => p.phantom) ? 2 : Math.max(2, nReal - 1);
+    let deck = buildDeck(decks);
+    const need = s.seats.reduce((a, p) => a + (p.phantom ? 1 : req.cards), 0) + 1;
+    s.cut = null;
+    if (s.rules.cutToLead) {
+      const cut = Math.max(1, Math.round(need + gauss() * 9));
+      s.cut = { cut, need, hit: cut === need };
+      if (cut === need) {
+        const others = realSeats(s).filter(i => i !== s.dealer).map(i => s.scores[i]);
+        const lead = Math.min(...others);
+        if (s.scores[s.dealer] > lead) {
+          log(s, `🎯 ${nm(s, s.dealer)} cut exactly ${need}! Score drops to the leader's ${lead}`);
+          s.scores[s.dealer] = lead;
+        } else log(s, `🎯 ${nm(s, s.dealer)} cut exactly ${need}, but is already leading`);
+      }
+    }
+    s.hands = s.seats.map(() => []);
+    for (let k = 0; k < req.cards; k++) {
+      let i = s.dealer;
+      for (let t = 0; t < s.seats.length; t++) {
+        i = nextSeat(s, i);
+        if (s.seats[i].phantom && k > 0) continue;
+        s.hands[i].push(deck.pop());
+      }
+    }
+    s.pile = [deck.pop()];
+    s.stack = deck;
+    s.down = s.seats.map(() => false);
+    s.melds = []; s.meldSeq = 0;
+    s.turn = nextSeat(s, s.dealer);
+    s.phase = 'draw';
+    s.posso = null; s.possoLock = false; s.deadPile = false;
+    s.winner = null; s.lastScores = null;
+    log(s, `Hand ${s.hand}: ${req.cards} cards each. Need ${reqText(s.hand)}`);
+  }
+
+  function stackDraw(s) {
+    if (!s.stack.length) {
+      const top = s.pile.pop();
+      s.stack = shuffle(s.pile); s.pile = top ? [top] : [];
+      log(s, 'Stack ran out; the pile was reshuffled');
+    }
+    return s.stack.pop() || null;
+  }
+
+  function endHand(s, w) {
+    s.winner = w;
+    const sc = s.seats.map((p, i) => p.phantom || i === w ? 0 : s.hands[i].reduce((a, c) => a + points(c), 0));
+    sc.forEach((v, i) => s.scores[i] += v);
+    s.lastScores = sc;
+    s.history.push(sc);
+    log(s, `🏁 ${nm(s, w)} went out and wins hand ${s.hand}`);
+    s.phase = s.hand >= 10 ? 'gameOver' : 'handOver';
+    s.posso = null;
+  }
+
+  function finishTurn(s) {
+    s.turn = nextSeat(s, s.turn);
+    s.phase = 'draw';
+    s.possoLock = false; s.posso = null; s.deadPile = false;
+  }
+
+  function takeCards(s, seat, ids) {
+    const h = s.hands[seat], out = [];
+    for (const id of ids) {
+      const i = h.findIndex(c => c.id === id);
+      if (i < 0) return null;
+      out.push(h.splice(i, 1)[0]);
+    }
+    return out;
+  }
+
+  // ---------- actions ----------
+  // returns error string or null. mutates s.
+  function act(s, seat, a) {
+    const T = a.type;
+    if (T === 'nextHand') {
+      if (s.phase !== 'handOver') return 'Not now';
+      deal(s, false); return null;
+    }
+    if (s.phase !== 'draw' && s.phase !== 'play') return 'The hand is not in play';
+    const mine = s.turn === seat;
+    const hand = s.hands[seat];
+
+    if (T === 'posso') {
+      if (mine) return "It's your turn; you can't call Posso";
+      if (s.seats[seat].phantom) return 'Phantoms never call';
+      if (s.phase !== 'draw') return `Too late, ${nm(s, s.turn)} has already drawn`;
+      if (!s.pile.length) return 'Nothing on the pile';
+      if (s.possoLock) return 'Posso already called this turn';
+      if (s.rules.noPossoDown && s.down[seat]) return "You've gone down; no more Posso this hand";
+      const n = s.seats.length, d = i => (i - s.turn + n) % n;
+      if (s.posso && d(s.posso.caller) <= d(seat)) return `${nm(s, s.posso.caller)} has priority`;
+      if (s.posso) log(s, `${nm(s, seat)} jumps in ahead of ${nm(s, s.posso.caller)}`);
+      s.posso = { caller: seat, card: s.pile[s.pile.length - 1] };
+      log(s, `📣 ${nm(s, seat)}: "Posso?" for the ${cardTxt(s.posso.card)}`);
+      return null;
+    }
+    if (T === 'answer') {
+      if (!mine) return 'Not your call';
+      if (!s.posso) return 'No Posso pending';
+      const caller = s.posso.caller;
+      if (a.yes) {
+        const c1 = s.pile.pop(), c2 = stackDraw(s);
+        s.hands[caller].push(c1); if (c2) s.hands[caller].push(c2);
+        s.possoLock = true; s.posso = null;
+        if (s.rules.deadCard) s.deadPile = true;
+        log(s, `${nm(s, seat)} says yes: ${nm(s, caller)} buys the ${cardTxt(c1)} plus a blind card`);
+      } else {
+        const c = s.pile.pop();
+        hand.push(c); s.posso = null; s.possoLock = true;
+        s.phase = 'play';
+        log(s, `${nm(s, seat)} says no and takes the ${cardTxt(c)}`);
+      }
+      return null;
+    }
+    if (!mine) return "It's not your turn";
+
+    if (T === 'draw') {
+      if (s.phase !== 'draw') return 'You have already drawn';
+      if (s.posso) return `Answer ${nm(s, s.posso.caller)}'s Posso first`;
+      let c;
+      if (a.from === 'pile') {
+        if (s.deadPile) return 'Dead card: you must draw from the stack';
+        if (!s.pile.length) return 'Pile is empty';
+        c = s.pile.pop();
+        log(s, `${nm(s, seat)} takes the ${cardTxt(c)} from the pile`);
+      } else {
+        c = stackDraw(s) || s.pile.pop();
+        if (!c) { log(s, 'No cards left anywhere: play on without drawing'); s.phase = 'play'; return null; }
+        log(s, `${nm(s, seat)} draws from the stack`);
+      }
+      hand.push(c); s.lastDrawn = { seat, id: c.id };
+      s.phase = 'play'; s.deadPile = false;
+      return null;
+    }
+    if (s.phase !== 'play') return 'Draw a card first';
+
+    if (T === 'goDown') {
+      if (s.down[seat]) return "You're already down";
+      const req = REQS[s.hand];
+      if (!Array.isArray(a.groups) || a.groups.length !== req.parts.length) return 'Fill every part of the requirement';
+      const all = a.groups.flat();
+      if (new Set(all).size !== all.length) return 'A card is used twice';
+      if (req.allOut && all.length !== hand.length) return 'Last hand: every card must go down at once';
+      const byId = {}; hand.forEach(c => byId[c.id] = c);
+      if (all.some(id => !byId[id])) return "You don't hold those cards";
+      const melds = [];
+      for (let k = 0; k < req.parts.length; k++) {
+        const r = buildPart(req.parts[k], a.groups[k].map(id => byId[id]));
+        if (r.err) return `Part ${k + 1} (${partName(req.parts[k])}): ${r.err}`;
+        melds.push(r.meld);
+      }
+      const runSuits = melds.filter(m => m.t === 'run').map(m => m.suit);
+      if (new Set(runSuits).size !== runSuits.length) return 'Runs must be in different suits';
+      takeCards(s, seat, all);
+      melds.forEach(m => s.melds.push({ ...m, id: ++s.meldSeq, owner: seat }));
+      s.down[seat] = true;
+      log(s, `⬇️ ${nm(s, seat)} goes down`);
+      if (!hand.length) endHand(s, seat);
+      return null;
+    }
+    if (T === 'putDown') {
+      if (!s.down[seat]) return 'Go down first';
+      const mi = s.melds.findIndex(m => m.id === a.meld);
+      if (mi < 0) return 'No such group';
+      const ids = [...a.ids];
+      const byId = {}; hand.forEach(c => byId[c.id] = c);
+      if (!ids.length || ids.some(id => !byId[id])) return "You don't hold those cards";
+      if (ids.length === hand.length && REQS[s.hand].allOut) { /* fine */ }
+      let m = s.melds[mi], left = ids.map(id => byId[id]), lastErr = null, progress = true;
+      // try naturals before wilds so wilds don't block slots
+      left.sort((x, y) => isWild(x) - isWild(y));
+      while (left.length && progress) {
+        progress = false;
+        for (let k = 0; k < left.length; k++) {
+          const r = addToMeld(m, left[k]);
+          if (r.meld) { m = r.meld; left.splice(k, 1); progress = true; break; } else lastErr = r.err;
+        }
+      }
+      if (left.length) return lastErr;
+      s.melds[mi] = m;
+      takeCards(s, seat, ids);
+      log(s, `${nm(s, seat)} puts down ${ids.map(id => cardTxt(byId[id])).join(', ')}`);
+      if (!hand.length) endHand(s, seat);
+      return null;
+    }
+    if (T === 'discard') {
+      const c = takeCards(s, seat, [a.id]);
+      if (!c) return "You don't hold that card";
+      s.pile.push(c[0]);
+      log(s, `${nm(s, seat)} discards the ${cardTxt(c[0])}`);
+      if (!hand.length) { endHand(s, seat); return null; }
+      finishTurn(s);
+      return null;
+    }
+    return 'Unknown action';
+  }
+
+  // one step for a phantom whose turn it is; returns true if it acted
+  function phantomStep(s) {
+    if (s.phase !== 'draw' || !s.seats[s.turn].phantom) return false;
+    const me = s.turn;
+    if (s.posso) { act(s, me, { type: 'answer', yes: true }); return true; }
+    const c = stackDraw(s);
+    if (c) s.hands[me].push(c);
+    if (s.hands[me].length) {
+      s.pile.push(s.hands[me].shift());
+      log(s, `${nm(s, me)} flips the ${cardTxt(s.pile[s.pile.length - 1])} onto the pile`);
+    }
+    finishTurn(s);
+    return true;
+  }
+
+  function viewFor(s, seat) {
+    const v = { ...s };
+    delete v.stack;
+    v.stackCount = s.stack ? s.stack.length : 0;
+    if (s.pile) { v.pileTop = s.pile[s.pile.length - 1] || null; v.pileCount = s.pile.length; delete v.pile; }
+    if (s.hands) {
+      const reveal = s.phase === 'handOver' || s.phase === 'gameOver';
+      v.counts = s.hands.map(h => h.length);
+      v.hands = s.hands.map((h, i) => i === seat || reveal ? h : null);
+    }
+    v.me = seat;
+    return v;
+  }
+
+  return { REQS, reqText, partName, isWild, points, cardTxt, SUIT_SYM, RANK_TXT, buildPart, addToMeld, newGame, canStart, start, act, phantomStep, viewFor, realSeats };
+})();
+if (typeof module !== 'undefined') module.exports = Posso;
+
+</script>
+<script>
+(() => {
+const $ = id => document.getElementById(id);
+function h(tag, attrs, ...kids) {
+  const e = document.createElement(tag);
+  if (attrs) for (const k in attrs) {
+    const v = attrs[k];
+    if (k === 'class') e.className = v; else if (k === 'text') e.textContent = v;
+    else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else if (v !== false && v != null) e.setAttribute(k, v === true ? '' : v);
+  }
+  for (const c of kids.flat()) if (c != null && c !== false) e.append(c.nodeType ? c : document.createTextNode(String(c)));
+  return e;
+}
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+  del(k) { try { localStorage.removeItem(k); } catch {} },
+};
+let myId = store.get('posso-id');
+if (!myId) { myId = Math.random().toString(36).slice(2) + Date.now().toString(36); store.set('posso-id', myId); }
+
+let toastT;
+function toast(msg) {
+  document.querySelectorAll('.toast').forEach(t => t.remove());
+  const t = h('div', { class: 'toast', text: msg }); document.body.append(t);
+  clearTimeout(toastT); toastT = setTimeout(() => t.remove(), 2600);
+}
+function show(id) { ['home', 'lobby', 'game'].forEach(s => $(s).classList.toggle('hidden', s !== id)); $('net').classList.toggle('ingame', id === 'game'); $('muteBtn').classList.toggle('hidden', id === 'game'); }
+function setNet(t) { $('net').textContent = t; $('net').classList.toggle('ok', /^(Connected|Table open)/.test(t)); }
+
+
+// ---------- pixel art ----------
+const PIX = {
+  H: ['.XX.XX.','XXXXXXX','XXXXXXX','.XXXXX.','..XXX..','...X...'],
+  D: ['...X...','..XXX..','.XXXXX.','XXXXXXX','.XXXXX.','..XXX..','...X...'],
+  S: ['...X...','..XXX..','.XXXXX.','XXXXXXX','XXXXXXX','.X.X.X.','..XXX..'],
+  C: ['..XXX..','..XXX..','XX.X.XX','XXXXXXX','XX.X.XX','...X...','..XXX..'],
+  J: ['...X...','...X...','XXXXXXX','.XXXXX.','..XXX..','.XX.XX.','.X...X.'],
+};
+function pixSvg(rows, colors) {
+  const w = Math.max(...rows.map(r => r.length)), hgt = rows.length; let r = '';
+  rows.forEach((row, y) => [...row].forEach((ch, x) => { if (ch !== '.' && ch !== ' ') r += `<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${colors ? colors[ch] : 'currentColor'}"/>`; }));
+  return `<svg viewBox="0 0 ${w} ${hgt}" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg">${r}</svg>`;
+}
+const SUIT_SVG = {}; for (const k in PIX) SUIT_SVG[k] = pixSvg(PIX[k]);
+const CUP = ['....s..s..s.....','.....s..s..s....','....s..s..s.....','................','..wwwwwwwwwww...','..wbbbbbbbbbw...','..wwwwwwwwwwwww.','..wrrrrrrrrrw..w','..wrrwwwwrrrw..w','..wrrwwwwrrrwww.','..wrrrrrrrrrw...','...wrrrrrrrw....','.gggggggggggggg.','..gggggggggggg..'];
+function cupEl() {
+  const steam = CUP.slice(0, 3), body = CUP.slice(3);
+  const d = document.createElement('div'); d.style.cssText = 'width:96px;position:relative';
+  d.innerHTML = '<div class="steam">' + pixSvg(steam, { s: '#f6e7c8' }).replace('<svg', '<svg class="sprite" width="96" height="18"') + '</div>' +
+    pixSvg(body, { w: '#fff4dc', b: '#5a3220', r: '#d7263d', g: '#8cc63f' }).replace('<svg', '<svg class="sprite" width="96" height="66"');
+  return d;
+}
+document.getElementById('cup').append(cupEl());
+// ---------- chiptune blips ----------
+let muted = JSON.parse(localStorage.getItem('posso-mute') || 'false'), actx = null;
+function blip(notes) {
+  if (muted) return;
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    let t = actx.currentTime;
+    for (const [f, d] of notes) { const o = actx.createOscillator(), g = actx.createGain(); o.type = 'square'; o.frequency.value = f; g.gain.value = .05; o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + d); t += d; }
+  } catch {}
+}
+const SFX = { turn: [[660, .07], [880, .09]], posso: [[523, .06], [659, .06], [784, .06], [1047, .12]], out: [[523, .1], [659, .1], [784, .1], [1047, .25]], card: [[440, .03]] };
+const muteBtn = document.getElementById('muteBtn');
+const muteBtn2 = document.getElementById('muteBtn2');
+const setMute = () => { muteBtn.textContent = muteBtn2.textContent = muted ? '×♪' : '♪'; };
+setMute(); muteBtn.onclick = () => { muted = !muted; localStorage.setItem('posso-mute', JSON.stringify(muted)); setMute(); if (!muted) blip(SFX.card); }; muteBtn2.onclick = muteBtn.onclick;
+
+// ---------- cards ----------
+function cardEl(c, opts = {}) {
+  const red = c.s === 'H' || c.s === 'D', jk = c.r === 0;
+  const cls = ['c', opts.size || '', red ? 'red' : '', Posso.isWild(c) ? 'wild' : '', jk ? 'jk' : '', opts.sel ? 'sel' : '', opts.isNew ? 'new' : '', opts.onclick ? 'tap' : ''].join(' ');
+  return h('div', { class: cls, onclick: opts.onclick },
+    h('span', { class: 'r', text: jk ? 'JOKER' : (Posso.RANK_TXT[c.r] || c.r) }),
+    (() => { const s = h('span', { class: 's' }); s.innerHTML = SUIT_SVG[c.s]; return s; })());
+}
+
+// ---------- networking ----------
+const PREFIX = 'posso-cian-';
+let peer = null, isHost = false, state = null, conns = {}, online = {}, hostConn = null, code = null, view = null, phantomT = null, rejoinT = null, myName = '';
+
+function newCode() { const A = 'ABCDEFGHJKMNPQRSTUVWXYZ'; let s = ''; for (let i = 0; i < 4; i++) s += A[Math.floor(Math.random() * A.length)]; return s; }
+
+function seatOf(id) {
+  if (!state) return -1;
+  return state.seats ? state.seats.findIndex(p => p.id === id) : state.players.findIndex(p => p.id === id);
+}
+function hostSave() { store.set('posso-host', { code, state, at: Date.now() }); }
+
+function hostOpen(c, s, fresh) {
+  isHost = true; code = c; state = s;
+  peer && peer.destroy();
+  setNet('Opening table…');
+  peer = new Peer(PREFIX + code.toLowerCase(), { debug: 1 });
+  peer.on('open', () => { setNet('Table open · ' + code); broadcast(); });
+  peer.on('error', e => {
+    if (e.type === 'unavailable-id') {
+      if (fresh) { code = newCode(); hostOpen(code, state, true); }
+      else { setNet('Reopening… (code still held, retrying)'); setTimeout(() => hostOpen(code, state, false), 4000); }
+    } else if (e.type === 'network' || e.type === 'server-error' || e.type === 'socket-error') {
+      setNet('Network trouble, retrying…'); setTimeout(() => peer && !peer.destroyed && peer.reconnect(), 3000);
+    } else if (e.type !== 'peer-unavailable') setNet('Network: ' + e.type);
+  });
+  peer.on('disconnected', () => { setNet('Reconnecting…'); setTimeout(() => peer && !peer.destroyed && peer.reconnect(), 1500); });
+  peer.on('connection', conn => {
+    conn.on('data', msg => hostRecv(conn, msg));
+    conn.on('close', () => { if (conn.pid && conns[conn.pid] === conn) { delete conns[conn.pid]; online[conn.pid] = false; broadcast(); } });
+  });
+  online[myId] = true;
+  broadcast();
+}
+
+function hostRecv(conn, msg) {
+  if (!msg || typeof msg !== 'object') return;
+  if (msg.t === 'hello') {
+    const pid = String(msg.id || '').slice(0, 40), name = String(msg.name || 'Player').slice(0, 14);
+    if (!pid) return;
+    let seat = seatOf(pid);
+    if (seat < 0) {
+      if (state.phase !== 'lobby') { conn.send({ t: 'err', msg: 'That game has already started', fatal: true }); return; }
+      if (state.players.length >= 8) { conn.send({ t: 'err', msg: 'Table is full (8 max)', fatal: true }); return; }
+      state.players.push({ id: pid, name });
+    }
+    conn.pid = pid; conns[pid] = conn; online[pid] = true;
+    broadcast(); return;
+  }
+  if (msg.t === 'act' && conn.pid) {
+    const e = hostApply(conn.pid, msg.a);
+    if (e) conn.send({ t: 'err', msg: e });
+  }
+}
+
+function hostApply(pid, a) {
+  if (!a || typeof a !== 'object') return 'Bad action';
+  let e = null;
+  if (a.type === 'rule' || a.type === 'start' || a.type === 'nextHand' || a.type === 'restart') {
+    if (pid !== myId) return 'Only the host can do that';
+  }
+  if (a.type === 'rule') {
+    if (state.phase !== 'lobby') return 'Rules are fixed once dealt';
+    if (a.key in state.rules) state.rules[a.key] = !!a.on;
+  } else if (a.type === 'start') {
+    if (state.phase !== 'lobby') return 'Already started';
+    e = Posso.start(state);
+  } else if (a.type === 'restart') {
+    const players = (state.seats || state.players).filter(p => !p.phantom).map(p => ({ id: p.id, name: p.name }));
+    const rules = state.rules;
+    state = Posso.newGame(players[0].name, players[0].id);
+    state.players = players; state.rules = rules;
+  } else if (a.type === 'leave') {
+    if (state.phase === 'lobby') state.players = state.players.filter(p => p.id !== pid || p.id === myId);
+  } else {
+    const seat = seatOf(pid);
+    if (seat < 0) return 'You are not at this table';
+    e = Posso.act(state, seat, a);
+  }
+  if (!e) broadcast();
+  return e;
+}
+
+function broadcast() {
+  if (!isHost || !state) return;
+  hostSave();
+  const list = state.seats || state.players;
+  list.forEach((p, i) => {
+    if (p.phantom) return;
+    const v = Posso.viewFor(state, i);
+    v.online = list.map(q => q.phantom || q.id === myId || !!online[q.id]);
+    v.code = code; v.hostId = myId;
+    if (p.id === myId) receiveView(v);
+    else if (conns[p.id] && conns[p.id].open) { try { conns[p.id].send({ t: 'view', v }); } catch {} }
+  });
+  // phantoms
+  clearTimeout(phantomT);
+  if (state.seats && state.phase === 'draw' && state.seats[state.turn].phantom) {
+    phantomT = setTimeout(() => { if (Posso.phantomStep(state)) broadcast(); }, state.posso ? 900 : 2600);
+  }
+}
+
+function guestJoin(c, name) {
+  isHost = false; code = c.toUpperCase(); myName = name;
+  store.set('posso-guest', { code, name });
+  peer && peer.destroy();
+  setNet('Connecting to ' + code + '…');
+  peer = new Peer({ debug: 1 });
+  peer.on('open', connectHost);
+  peer.on('error', e => {
+    if (e.type === 'peer-unavailable') { setNet('Table ' + code + ' not found (is the host\'s screen open?) · retrying'); scheduleRejoin(); }
+    else { setNet('Network: ' + e.type + ' · retrying'); scheduleRejoin(); }
+  });
+  peer.on('disconnected', () => setTimeout(() => peer && !peer.destroyed && peer.reconnect(), 1500));
+}
+function connectHost() {
+  if (hostConn) try { hostConn.close(); } catch {}
+  hostConn = peer.connect(PREFIX + code.toLowerCase(), { reliable: true });
+  hostConn.on('open', () => { setNet('Connected · ' + code); hostConn.send({ t: 'hello', id: myId, name: myName }); });
+  hostConn.on('data', msg => {
+    if (msg.t === 'view') receiveView(msg.v);
+    else if (msg.t === 'err') { toast(msg.msg); if (msg.fatal) { store.del('posso-guest'); leaveTable(); } }
+  });
+  hostConn.on('close', () => { setNet('Lost the host · reconnecting…'); scheduleRejoin(); });
+}
+function scheduleRejoin() {
+  clearTimeout(rejoinT);
+  rejoinT = setTimeout(() => {
+    if (isHost || !code) return;
+    if (!peer || peer.destroyed) return guestJoin(code, myName);
+    if (peer.disconnected) peer.reconnect();
+    else connectHost();
+  }, 3000);
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible' || !peer) return;
+  if (peer.disconnected && !peer.destroyed) peer.reconnect();
+  if (!isHost && code && (!hostConn || !hostConn.open)) scheduleRejoin();
+  keepAwake();
+});
+
+function send(a) {
+  if (isHost) { const e = hostApply(myId, a); if (e) toast(e); }
+  else if (hostConn && hostConn.open) hostConn.send({ t: 'act', a });
+  else toast('Not connected yet');
+}
+function leaveTable() {
+  if (!isHost && hostConn && hostConn.open && view && view.phase === 'lobby') hostConn.send({ t: 'act', a: { type: 'leave' } });
+  if (isHost) store.del('posso-host'); else store.del('posso-guest');
+  clearTimeout(rejoinT); clearTimeout(phantomT);
+  peer && peer.destroy(); peer = null; state = null; view = null; code = null; isHost = false;
+  history.replaceState(null, '', location.pathname);
+  closeModal(); setNet(''); show('home'); initHome();
+}
+
+let wakeLock = null;
+async function keepAwake() { try { if ('wakeLock' in navigator && !wakeLock) { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => wakeLock = null); } } catch {} }
+
+// ---------- local UI state ----------
+let order = [], sel = new Set(), sortMode = store.get('posso-sort', 'suit'), lastPhaseKey = '', lastTurnMine = false, goDownDraft = null;
+const SUIT_ORD = { S: 0, H: 1, C: 2, D: 3, J: 4 };
+function sortHand(cards) {
+  const w = c => Posso.isWild(c) ? 1 : 0;
+  return [...cards].sort((a, b) => w(a) - w(b) || (sortMode === 'suit'
+    ? SUIT_ORD[a.s] - SUIT_ORD[b.s] || a.r - b.r
+    : a.r - b.r || SUIT_ORD[a.s] - SUIT_ORD[b.s]));
+}
+
+function receiveView(v) {
+  const prev = view; view = v;
+  if (v.phase === 'lobby') { show('lobby'); renderLobby(); return; }
+  show('game');
+  keepAwake();
+  const mine = v.hands && v.hands[v.me] ? v.hands[v.me] : [];
+  const ids = new Set(mine.map(c => c.id));
+  // keep player's order, append new cards
+  if (!prev || prev.hand !== v.hand) order = sortHand(mine).map(c => c.id);
+  else { order = order.filter(id => ids.has(id)); mine.forEach(c => { if (!order.includes(c.id)) order.push(c.id); }); }
+  sel.forEach(id => { if (!ids.has(id)) sel.delete(id); });
+  const myTurn = v.turn === v.me && (v.phase === 'draw' || v.phase === 'play');
+  if (myTurn && !lastTurnMine) { blip(SFX.turn); if (navigator.vibrate) navigator.vibrate(60); }
+  if (v.posso && (!prev || !prev.posso)) blip(SFX.posso);
+  if (prev && prev.phase !== v.phase && (v.phase === 'handOver' || v.phase === 'gameOver')) blip(SFX.out);
+  lastTurnMine = myTurn;
+  renderGame();
+  const key = v.phase + v.hand;
+  if ((v.phase === 'handOver' || v.phase === 'gameOver') && lastPhaseKey !== key) openHandOver();
+  if (v.phase !== 'handOver' && v.phase !== 'gameOver' && modalKind === 'handover') closeModal();
+  if (modalKind === 'posso' && !(v.posso && v.turn === v.me)) closeModal();
+  if (v.posso && v.turn === v.me && modalKind !== 'posso') openPossoAnswer();
+  if (modalKind === 'scores') openScores();
+  lastPhaseKey = key;
+}
+
+// ---------- lobby ----------
+const RULE_INFO = {
+  cutToLead: ['Cut-to-lead dealer bonus', "If the dealer's cut is exactly the number of cards needed, their score drops to match the leader's."],
+  deadCard: ['Dead card after a Posso', 'After a Posso, the next player must draw from the stack.'],
+  noPossoDown: ["No Posso once you're down", 'Once you have gone down, you cannot call Posso for the rest of the hand.'],
+  phantom2: ['2-player phantom mode', 'With two players, two phantom seats flip the stack card onto the pile each turn.'],
+};
+function renderLobby() {
+  const v = view, host = v.hostId === myId;
+  $('lobCode').textContent = v.code;
+  $('lobPlayers').replaceChildren(...v.players.map((p, i) => h('div', null, (i === 0 ? '👑 ' : '') + p.name + (p.id === myId ? ' (you)' : ''), v.online && v.online[i] === false ? ' · offline' : '')));
+  $('lobRules').replaceChildren(h('div', { class: 'sub', text: host ? 'House rules' : 'House rules (host chooses)' }),
+    ...Object.keys(RULE_INFO).map(k => h('label', { class: 'tog' },
+      h('input', { type: 'checkbox', checked: v.rules[k], disabled: !host, onchange: e => send({ type: 'rule', key: k, on: e.target.checked }) }),
+      h('div', null, h('b', { text: RULE_INFO[k][0] }), h('div', { class: 'sub', text: RULE_INFO[k][1] })))));
+  const err = Posso.canStart(v);
+  $('startBtn').classList.toggle('hidden', !host);
+  $('startBtn').disabled = !!err;
+  $('lobMsg').textContent = host ? (err || `${v.players.length} players · ${v.players.length === 2 ? 2 : Math.max(2, v.players.length - 1)} decks with jokers`) : 'Waiting for the host to deal…';
+}
+
+// ---------- game render ----------
+function renderGame() {
+  const v = view, me = v.me, myTurn = v.turn === me;
+  $('reqTxt').replaceChildren(h('span', { text: `Hand ${v.hand}/10 · ` }), h('b', { text: Posso.reqText(v.hand) }));
+  // players
+  $('players').replaceChildren(...v.seats.map((p, i) => h('div', { class: 'pchip' + (v.turn === i && (v.phase === 'draw' || v.phase === 'play') ? ' turn' : '') + (v.online && !v.online[i] ? ' off' : '') },
+    h('div', { class: 'n', text: (i === v.dealer ? '🃏 ' : '') + p.name + (i === me ? ' (you)' : '') }),
+    p.phantom ? h('div', { text: 'phantom' }) : h('div', { text: `${v.counts[i]} cards${v.down[i] ? ' · down' : ''}` }),
+    p.phantom ? null : h('div', { text: `${v.scores[i]} pts${v.scores[i] > 500 ? ' 🚽' : ''}` }))));
+  // status
+  const st = $('status'); let msg = '', mineS = false;
+  const tn = v.seats[v.turn].name;
+  if (v.phase === 'draw') {
+    if (v.posso) msg = `${v.seats[v.posso.caller].name} called Posso! Waiting for ${myTurn ? 'you' : tn}…`;
+    else if (myTurn) { msg = v.deadPile ? 'Your turn: dead card, draw from the stack' : 'Your turn: draw from the stack or the pile'; mineS = true; }
+    else msg = `${tn} to draw…`;
+  } else if (v.phase === 'play') {
+    if (myTurn) { mineS = true; msg = v.down[me] ? 'Put down cards on any group, then discard' : 'Go down if you can, then discard one'; if (Posso.REQS[v.hand].allOut && !v.down[me]) msg = 'Last hand: go down with every card at once, or discard'; }
+    else msg = `${tn} is playing…`;
+  } else msg = 'Hand over';
+  st.textContent = msg; st.classList.toggle('me', mineS);
+  $('logline').textContent = v.log[v.log.length - 1] || '';
+  // table
+  const tbl = $('table'); tbl.replaceChildren();
+  const canPut = myTurn && v.phase === 'play' && v.down[me] && sel.size > 0;
+  if (!v.melds.length) tbl.append(h('div', { class: 'empty', text: 'Nobody has gone down yet' }));
+  v.seats.forEach((p, i) => {
+    const ms = v.melds.filter(m => m.owner === i); if (!ms.length) return;
+    tbl.append(h('div', { class: 'owner', text: p.name + (i === me ? ' (you)' : '') }));
+    ms.forEach(m => tbl.append(h('div', { class: 'meld' + (canPut ? ' target' : ''), onclick: canPut ? () => { send({ type: 'putDown', meld: m.id, ids: [...sel] }); sel.clear(); } : null },
+      m.cards.map(c => cardEl(c, { size: 'mini' })))));
+  });
+  // stack & pile
+  const canDraw = myTurn && v.phase === 'draw' && !v.posso;
+  $('stackCt').textContent = v.stackCount;
+  $('stack').classList.toggle('glow', canDraw);
+  $('stack').onclick = canDraw ? () => send({ type: 'draw', from: 'stack' }) : null;
+  $('stackN').textContent = 'stack';
+  const pile = $('pile');
+  const pileOk = canDraw && v.pileTop && !v.deadPile;
+  pile.replaceChildren(v.pileTop ? cardEl(v.pileTop, { size: 'big', onclick: pileOk ? () => send({ type: 'draw', from: 'pile' }) : null }) : h('div', { class: 'back', style: 'opacity:.25' }));
+  if (pileOk && pile.firstChild) pile.firstChild.classList.add('glow');
+  $('pileN').textContent = v.deadPile ? 'dead card' : 'pile';
+  // posso button
+  const canPosso = v.phase === 'draw' && !myTurn && v.pileTop && !v.possoLock && !(v.rules.noPossoDown && v.down[me]) && (!v.posso || ((me - v.turn + v.seats.length) % v.seats.length) < ((v.posso.caller - v.turn + v.seats.length) % v.seats.length));
+  $('possoBtn').classList.toggle('hidden', !canPosso);
+  $('possoBtn').onclick = () => send({ type: 'posso' });
+  // hand
+  const mine = v.hands[me] || [];
+  const byId = {}; mine.forEach(c => byId[c.id] = c);
+  const drawn = v.lastDrawn && v.lastDrawn.seat === me ? v.lastDrawn.id : null;
+  $('hand').replaceChildren(...order.filter(id => byId[id]).map(id => cardEl(byId[id], { sel: sel.has(id), isNew: id === drawn && myTurn, onclick: () => { sel.has(id) ? sel.delete(id) : sel.add(id); renderGame(); } })));
+  const pts = mine.reduce((a, c) => a + Posso.points(c), 0);
+  $('handInfo').textContent = `${mine.length} cards · ${pts} pts${sel.size ? ` · ${sel.size} selected` : ''}`;
+  const playing = myTurn && v.phase === 'play';
+  $('downBtn').classList.toggle('hidden', !!v.down[me]);
+  $('downBtn').disabled = !playing;
+  $('discardBtn').disabled = !(playing && sel.size === 1);
+  $('discardBtn').textContent = v.down[me] && playing && sel.size ? 'Discard (1 card)' : 'Discard';
+  if (v.down[me] && playing && sel.size) $('status').textContent = sel.size === 1 ? 'Tap a group to put it down, or Discard' : 'Tap a group to put these down';
+}
+
+// ---------- modals ----------
+let modalKind = null;
+function openModal(kind, ...kids) {
+  modalKind = kind;
+  $('modalRoot').replaceChildren(h('div', { class: 'modal', onclick: e => { if (e.target.classList.contains('modal') && kind !== 'posso' && kind !== 'handover') closeModal(); } }, h('div', { class: 'sheet' }, ...kids)));
+}
+function closeModal() { modalKind = null; $('modalRoot').replaceChildren(); }
+
+function openPossoAnswer() {
+  const v = view, caller = v.seats[v.posso.caller].name;
+  openModal('posso', h('h2', { text: `${caller}: "Posso?"` }),
+    h('div', { class: 'row' }, cardEl(v.pileTop, { size: 'big' }), h('div', { text: `${caller} wants the ${Posso.cardTxt(v.pileTop)}.` })),
+    h('div', { class: 'sub', style: 'color:#6b6157', text: `Yes: ${caller} takes it plus a blind card from the stack, then you draw as normal${v.rules.deadCard ? ' (from the stack, dead card rule)' : ''}. No: you must take this card to start your turn.` }),
+    h('div', { class: 'row' },
+      h('button', { class: 'primary', style: 'flex:1', onclick: () => { closeModal(); send({ type: 'answer', yes: true }); } }, 'Yes'),
+      h('button', { class: 'gold', style: 'flex:1', onclick: () => { closeModal(); send({ type: 'answer', yes: false }); } }, 'No, I\'ll take it')));
+}
+
+function scoreTable(v) {
+  const real = v.seats.map((p, i) => i).filter(i => !v.seats[i].phantom);
+  return h('table', { class: 'sc' },
+    h('tr', null, h('th', { text: 'Hand' }), real.map(i => h('th', { text: v.seats[i].name }))),
+    v.history.map((row, k) => h('tr', null, h('td', { text: String(k + 1) }), real.map(i => h('td', { text: row[i] === 0 ? '–' : String(row[i]) })))),
+    h('tr', { class: 'tot' }, h('td', { text: 'Total' }), real.map(i => h('td', { text: v.scores[i] + (v.scores[i] > 500 ? ' 🚽' : '') }))));
+}
+function openScores() {
+  openModal('scores', h('h2', { text: 'Scores' }), scoreTable(view), h('div', { class: 'sub', style: 'color:#6b6157', text: 'Lowest total after ten hands wins. Over 500 and you\'re in the toilet.' }), h('button', { onclick: closeModal }, 'Close'));
+}
+
+function openHandOver() {
+  const v = view, host = v.hostId === myId, over = v.phase === 'gameOver';
+  const real = v.seats.map((p, i) => i).filter(i => !v.seats[i].phantom);
+  const kids = [h('h2', { text: over ? 'Game over' : `${v.seats[v.winner].name} wins hand ${v.hand}` })];
+  if (over) {
+    const rank = [...real].sort((a, b) => v.scores[a] - v.scores[b]);
+    kids.push(h('div', { style: 'font-size:18px', text: `🏆 ${v.seats[rank[0]].name} wins with ${v.scores[rank[0]]}` }));
+  }
+  real.forEach(i => {
+    if (i === v.winner || !v.hands[i] || !v.hands[i].length) return;
+    kids.push(h('div', null, h('div', { style: 'font-size:13px;font-weight:700', text: `${v.seats[i].name}: +${v.lastScores[i]}` }),
+      h('div', { class: 'row', style: 'flex-wrap:wrap;gap:2px' }, v.hands[i].map(c => cardEl(c, { size: 'mini' })))));
+  });
+  kids.push(scoreTable(v));
+  if (host) kids.push(over ? h('button', { class: 'primary', onclick: () => { closeModal(); send({ type: 'restart' }); } }, 'New game, same table')
+    : h('button', { class: 'primary', onclick: () => { closeModal(); send({ type: 'nextHand' }); } }, `Deal hand ${v.hand + 1}`));
+  else kids.push(h('div', { class: 'sub', style: 'color:#6b6157;text-align:center', text: over ? 'Waiting for the host…' : 'Waiting for the host to deal…' }));
+  kids.push(h('button', { class: 'ghost', style: 'color:var(--ink);border-color:#c9bda9', onclick: closeModal }, 'Look at the table'));
+  openModal('handover', ...kids);
+}
+
+// go down builder
+function suggest(hand, req) {
+  const used = new Set(), groups = [], runSuits = new Set();
+  for (const p of req.parts) {
+    const f = hand.filter(c => !used.has(c.id)), wild = f.filter(Posso.isWild), nat = f.filter(c => !Posso.isWild(c));
+    let best = null;
+    if (p.t === 'set') {
+      const by = {}; nat.forEach(c => (by[c.r] = by[c.r] || []).push(c));
+      for (const k in by) if (!best || by[k].length > best.length) best = by[k];
+      if (!best) { groups.push([]); continue; }
+      const need = Math.max(0, p.n - best.length);
+      best = [...best, ...wild.slice(0, Math.min(need, Math.floor(p.n / 2)))];
+    } else {
+      let b = null;
+      for (const s of ['S', 'H', 'D', 'C']) {
+        if (runSuits.has(s)) continue;
+        for (let st = 3; st + p.n - 1 <= 14; st++) {
+          const g = [];
+          for (let x = st; x < st + p.n; x++) { const c = nat.find(c => c.s === s && c.r === x); if (c) g.push(c); }
+          if (!b || g.length > b.g.length) b = { g, s };
+        }
+      }
+      if (!b || !b.g.length) { groups.push([]); continue; }
+      runSuits.add(b.s);
+      best = [...b.g, ...wild.slice(0, Math.min(p.n - b.g.length, Math.floor(p.n / 2)))];
+    }
+    best.forEach(c => used.add(c.id)); groups.push(best.map(c => c.id));
+  }
+  // last hand: tip remaining cards into runs where they fit
+  return groups;
+}
+function openGoDown() {
+  const v = view, req = Posso.REQS[v.hand];
+  if (!goDownDraft || goDownDraft.hand !== v.hand) goDownDraft = { hand: v.hand, groups: req.parts.map(() => []) };
+  const mine = v.hands[v.me]; const byId = {}; mine.forEach(c => byId[c.id] = c);
+  goDownDraft.groups = goDownDraft.groups.map(g => g.filter(id => byId[id]));
+  let dsel = new Set([...sel].filter(id => byId[id] && !goDownDraft.groups.flat().includes(id)));
+  const render = () => {
+    const placed = new Set(goDownDraft.groups.flat());
+    const results = req.parts.map((p, k) => goDownDraft.groups[k].length ? Posso.buildPart(p, goDownDraft.groups[k].map(id => byId[id])) : { err: 'Empty' });
+    const runSuits = results.filter(r => r.meld && r.meld.t === 'run').map(r => r.meld.suit);
+    const suitClash = new Set(runSuits).size !== runSuits.length;
+    const allOk = results.every(r => r.meld) && !suitClash && (!req.allOut || placed.size === mine.length);
+    const slots = req.parts.map((p, k) => {
+      const r = results[k];
+      const cards = r.meld ? r.meld.cards : goDownDraft.groups[k].map(id => byId[id]);
+      return h('div', { class: 'slot ' + (r.meld ? 'ok' : goDownDraft.groups[k].length ? 'bad' : ''), onclick: () => { if (!dsel.size) return; goDownDraft.groups[k].push(...dsel); dsel.clear(); render(); } },
+        h('div', { class: 'lbl' }, h('span', { text: `${k + 1}. ${Posso.partName(p)}` }), h('span', { class: 'msg', text: r.meld ? '✓' : (goDownDraft.groups[k].length ? r.err : (dsel.size ? 'tap to add selected' : '')) })),
+        h('div', { class: 'cards' }, cards.map(c => cardEl(c, { size: 'mini', onclick: e => { e.stopPropagation(); goDownDraft.groups[k] = goDownDraft.groups[k].filter(id => id !== c.id); render(); } }))));
+    });
+    const rest = sortHand(mine.filter(c => !placed.has(c.id)));
+    openModal('godown',
+      h('h2', { text: 'Go down' }),
+      h('div', { class: 'sub', style: 'color:#6b6157', text: 'Tap cards below, then tap a part to drop them in. Tap a placed card to take it back. Max half wild per part.' + (req.allOut ? ' Last hand: every card must be used.' : '') }),
+      ...slots,
+      suitClash ? h('div', { style: 'color:#b8502e;font-size:13px', text: 'Runs must be in different suits' }) : null,
+      req.allOut && placed.size !== mine.length ? h('div', { style: 'color:#8a5b12;font-size:13px', text: `${mine.length - placed.size} card(s) still in hand. Add them to a run.` }) : null,
+      h('div', { class: 'row', style: 'flex-wrap:wrap;gap:4px;justify-content:center;padding-top:4px' }, rest.map(c => cardEl(c, { sel: dsel.has(c.id), onclick: () => { dsel.has(c.id) ? dsel.delete(c.id) : dsel.add(c.id); render(); } }))),
+      h('div', { class: 'row' },
+        h('button', { style: 'flex:1', onclick: () => { goDownDraft.groups = suggest(mine, req); dsel.clear(); render(); } }, 'Suggest'),
+        h('button', { style: 'flex:1', onclick: () => { goDownDraft.groups = req.parts.map(() => []); dsel.clear(); render(); } }, 'Reset')),
+      h('div', { class: 'row' },
+        h('button', { class: 'ghost', style: 'flex:1;color:var(--ink);border-color:#c9bda9', onclick: closeModal }, 'Cancel'),
+        h('button', { class: 'primary', style: 'flex:2', disabled: !allOk, onclick: () => { send({ type: 'goDown', groups: goDownDraft.groups }); goDownDraft = null; sel.clear(); closeModal(); } }, 'Go down')));
+  };
+  render();
+}
+
+function openRules() {
+  const p = (t) => h('p', { style: 'margin:4px 0', text: t });
+  openModal('rules', h('h2', { text: 'How to play Posso' }), h('div', { class: 'rules-ref' },
+    p('Ten hands. Hand 1 deals 7 cards each, and each hand after deals one more. Lowest total score after ten hands wins.'),
+    h('h3', { text: 'Your turn' }), p('Draw from the stack or the pile. Go down if you hold the requirement. Once down, add cards to any group on the table (yours or anyone\'s). Then discard one.'),
+    h('h3', { text: 'Requirements' }), ...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => p(`${n}. ${Posso.reqText(n)}`)),
+    h('h3', { text: 'Cards' }), p('Twos and jokers are wild. Runs are one suit, from 3 (low) to Ace (high). When going down, no part may be more than half wild. Afterwards, add wilds freely. Put a natural card on top of a wild in a run and the wild slides to the end of that run. A run from 3 to Ace is full.'),
+    h('h3', { text: 'Posso' }), p('Before the next player draws, anyone else can call Posso for the pile card. The next player says No (and must take it) or Yes (you take it plus a blind stack card, with no discard). Closest player clockwise wins a clash. One Posso per turn.'),
+    h('h3', { text: 'Going out' }), p('Get rid of your last card by discarding or putting it down. Everyone else scores what they hold. Last hand: go down and out at once with three runs of five or more in different suits, no discard.'),
+    h('h3', { text: 'Scoring' }), p('3–7: 5 · 8–K: 10 · Ace: 15 · Two: 20 · Joker: 0. Over 500: in the toilet.')),
+    h('button', { onclick: closeModal }, 'Close'));
+}
+
+// ---------- wiring ----------
+$('sortSuit').onclick = () => { sortMode = 'suit'; store.set('posso-sort', sortMode); order = sortHand(view.hands[view.me]).map(c => c.id); renderGame(); };
+$('sortRank').onclick = () => { sortMode = 'rank'; store.set('posso-sort', sortMode); order = sortHand(view.hands[view.me]).map(c => c.id); renderGame(); };
+$('clearSel').onclick = () => { sel.clear(); renderGame(); };
+$('discardBtn').onclick = () => { const [id] = [...sel]; sel.clear(); send({ type: 'discard', id }); };
+$('downBtn').onclick = openGoDown;
+$('scoresBtn').onclick = () => (view.phase === 'handOver' || view.phase === 'gameOver') ? openHandOver() : openScores();
+$('rulesBtn1').onclick = openRules; $('rulesBtn2').onclick = openRules;
+$('startBtn').onclick = () => send({ type: 'start' });
+$('leaveBtn').onclick = () => { if (!isHost || confirm('Close this table for everyone?')) leaveTable(); };
+$('shareBtn').onclick = async () => {
+  const url = location.origin + location.pathname + '?join=' + code;
+  try { if (navigator.share) { await navigator.share({ title: 'Join my Posso table', text: `Posso table ${code}`, url }); return; } } catch { return; }
+  try { await navigator.clipboard.writeText(url); toast('Invite link copied'); } catch { toast(url); }
+};
+function getName() {
+  const n = $('nameIn').value.trim();
+  if (!n) { toast('Pop your name in first'); $('nameIn').focus(); return null; }
+  store.set('posso-name', n); return n;
+}
+$('hostBtn').onclick = () => {
+  const n = getName(); if (!n) return;
+  store.del('posso-host');
+  hostOpen(newCode(), Posso.newGame(n, myId), true);
+};
+$('joinBtn').onclick = () => {
+  const n = getName(); if (!n) return;
+  const c = $('codeIn').value.trim().toUpperCase();
+  if (c.length !== 4) return toast('Codes are 4 letters');
+  guestJoin(c, n);
+};
+function initHome() {
+  $('nameIn').value = store.get('posso-name', '');
+  const q = new URLSearchParams(location.search).get('join');
+  if (q) $('codeIn').value = q.toUpperCase();
+  const saved = store.get('posso-host');
+  if (saved && saved.state && Date.now() - saved.at < 2 * 86400e3) {
+    $('resumeBtn').textContent = `Resume your table ${saved.code}`;
+    $('resumeBtn').classList.remove('hidden');
+    $('resumeBtn').onclick = () => hostOpen(saved.code, saved.state, false);
+  } else $('resumeBtn').classList.add('hidden');
+  const g = store.get('posso-guest');
+  if (g && !q && !saved) { $('codeIn').value = g.code; }
+}
+initHome();
+// auto-rejoin a guest table you were in (e.g. after a refresh)
+const g0 = store.get('posso-guest'), q0 = new URLSearchParams(location.search).get('join');
+if (g0 && g0.name && (!q0 || q0.toUpperCase() === g0.code)) guestJoin(g0.code, g0.name);
+
+// test hook
+window.__posso = { receiveView, get view() { return view; }, hostApply: (a) => hostApply(myId, a), get state() { return state; }, setState: s => { state = s; isHost = true; broadcast(); }, myId };
+})();
+</script>
+</body>
+</html>
