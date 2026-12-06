@@ -76,12 +76,12 @@ label.tog input{width:22px;height:22px;margin-top:2px;accent-color:var(--red);bo
  border-top:4px solid var(--ink);border-bottom:4px solid var(--ink)}
 .owner{font:8px "Press Start 2P",monospace;color:var(--ink);background:var(--cream);align-self:flex-start;padding:4px 6px;margin-top:2px;box-shadow:2px 2px 0 var(--ink)}
 .meld{display:flex;flex-wrap:wrap;gap:3px;padding:6px;background:rgba(28,15,9,.78);outline:3px solid transparent}
-.meld.target{outline-color:var(--mus);animation:pulse .8s infinite steps(2);cursor:pointer}
+.meld.target{outline-color:var(--mus);cursor:pointer}
 @keyframes pulse{50%{outline-color:var(--pink)}}
 .empty{color:var(--ink);font-size:22px;text-align:center;padding:16px;background:rgba(246,231,200,.85);align-self:center;margin-top:12px;box-shadow:3px 3px 0 var(--ink)}
 .deckrow{display:flex;gap:14px;justify-content:center;align-items:center;padding:8px 10px;background:var(--esp)}
 .pilebox{display:flex;flex-direction:column;align-items:center;gap:4px;font:7px "Press Start 2P",monospace;color:#e8cfa4;text-transform:uppercase}
-.posso{font-size:12px;padding:14px 12px;background:var(--pink);color:#fff;text-shadow:2px 2px 0 #8a1c55;animation:blink 1s infinite steps(2)}
+.posso{font-size:12px;padding:14px 12px;background:var(--pink);color:#fff;text-shadow:2px 2px 0 #8a1c55}
 @keyframes blink{50%{background:#ff7fbd}}
 .handwrap{background:var(--esp2);padding:6px 8px 10px;border-top:4px solid var(--ink)}
 .handbar{display:flex;gap:4px;align-items:center;margin-bottom:4px;font-size:18px;color:#e8cfa4}
@@ -113,8 +113,9 @@ label.tog input{width:22px;height:22px;margin-top:2px;accent-color:var(--red);bo
  box-shadow:0 -3px 0 0 var(--ink),0 3px 0 0 var(--ink),-3px 0 0 0 var(--ink),3px 0 0 0 var(--ink),inset 0 0 0 4px var(--cream),5px 6px 0 0 rgba(0,0,0,.35)}
 .back span{background:var(--ink);padding:4px 5px}
 .tap{cursor:pointer}
-.tap.glow,.back.glow{animation:glow .7s infinite steps(2)}
-@keyframes glow{50%{box-shadow:0 -3px 0 0 var(--mus),0 3px 0 0 var(--mus),-3px 0 0 0 var(--mus),3px 0 0 0 var(--mus),0 0 0 7px var(--mus),inset 0 0 0 4px var(--cream)}}
+.tap.glow,.back.glow{outline:4px solid var(--mus);outline-offset:3px}
+.tapme{color:var(--mus)!important}
+.tapme::after{content:' ▲ TAP'}
 /* modal */
 .modal{position:fixed;inset:0;background:rgba(20,8,4,.72);display:flex;align-items:flex-end;justify-content:center;z-index:20}
 .sheet{background:var(--cream);color:var(--ink);width:100%;max-width:560px;max-height:92vh;overflow-y:auto;padding:16px 14px calc(16px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;font-size:21px;
@@ -153,6 +154,22 @@ table.sc tr.tot td{border-top:4px solid var(--ink);color:var(--red)}
 .sign.hero img{display:block;width:100%;height:auto;image-rendering:pixelated;box-shadow:0 0 0 3px var(--ink)}
 .timer{font:10px "Press Start 2P",monospace;color:var(--ink);background:var(--mus);padding:6px 5px;box-shadow:2px 2px 0 var(--ink)}
 .timer.low{background:var(--red);color:#fff;animation:blink .5s infinite steps(2)}
+.av{display:inline-block;flex:0 0 auto;image-rendering:pixelated;vertical-align:middle;background:var(--cream);box-shadow:0 0 0 2px var(--ink)}
+.av svg{width:100%;height:100%;display:block}
+.pchip{display:flex;gap:7px;align-items:center}
+.pchip.turn{transform:translateY(-2px)}
+.pchip{flex:1 1 0;min-width:104px;padding:5px 6px;font-size:16px;gap:5px}
+.pchip>div{min-width:0}
+.pchip>div>div{white-space:nowrap}
+.pchip .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:7px}
+.pchip .arrow{font:8px "Press Start 2P",monospace}
+.status{display:flex;gap:10px;align-items:center;justify-content:center;text-align:left}
+.status.them{background:var(--teal);color:var(--ink)}
+.feed{background:var(--esp);padding:4px 10px 6px;display:flex;flex-direction:column;gap:3px;min-height:44px}
+.fi{display:flex;gap:7px;align-items:center;font-size:19px;line-height:1;opacity:.55}
+.fi.latest{opacity:1}
+.fi .cs{display:flex;gap:1px}
+.fi .c.mini{width:22px;height:31px;margin:1px}.fi .c.mini .r{font-size:7px;top:2px;left:2px}.fi .c.mini .s{width:10px;height:10px;bottom:2px;right:2px}.fi .c.mini.jk .r{font-size:3px}
 .mute{position:fixed;bottom:calc(10px + env(safe-area-inset-bottom));right:8px;z-index:6;padding:8px;font-size:9px}
 </style>
 </head>
@@ -209,7 +226,7 @@ table.sc tr.tot td{border-top:4px solid var(--ink);color:var(--red)}
   </div>
   <div class="players" id="players"></div>
   <div class="status" id="status"></div>
-  <div class="log" id="logline"></div>
+  <div class="feed" id="feed"></div>
   <div class="table" id="table"></div>
   <div class="deckrow">
     <div class="pilebox"><div class="back tap" id="stack"><span id="stackCt"></span></div><span id="stackN"></span></div>
@@ -353,6 +370,7 @@ const Posso = (() => {
     };
   }
   const log = (s, m) => { s.log.push(m); if (s.log.length > 40) s.log.shift(); };
+  const feed = (s, seat, k, cards = [], extra = {}) => { s.feed = s.feed || []; s.feedSeq = (s.feedSeq || 0) + 1; s.feed.push({ n: s.feedSeq, seat, k, cards, ...extra }); if (s.feed.length > 8) s.feed.shift(); };
   const realSeats = s => s.seats.map((p, i) => p.phantom ? -1 : i).filter(i => i >= 0);
   const nextSeat = (s, i) => (i + 1) % s.seats.length;
   const nextReal = (s, i) => { let j = i; do { j = nextSeat(s, j); } while (s.seats[j].phantom); return j; };
@@ -416,7 +434,7 @@ const Posso = (() => {
     s.pile = [deck.pop()];
     s.stack = deck;
     s.down = s.seats.map(() => false);
-    s.melds = []; s.meldSeq = 0;
+    s.melds = []; s.meldSeq = 0; s.feed = [];
     s.turn = nextSeat(s, s.dealer);
     s.turnNo++;
     s.phase = 'draw';
@@ -441,6 +459,7 @@ const Posso = (() => {
     s.lastScores = sc;
     s.history.push(sc);
     log(s, `🏁 ${nm(s, w)} went out and wins hand ${s.round}`);
+    feed(s, w, 'out');
     s.phase = s.round >= s.plan.length ? 'gameOver' : 'handOver';
     s.posso = null;
   }
@@ -486,6 +505,7 @@ const Posso = (() => {
       if (s.posso) log(s, `${nm(s, seat)} jumps in ahead of ${nm(s, s.posso.caller)}`);
       s.posso = { caller: seat, card: s.pile[s.pile.length - 1] };
       log(s, `📣 ${nm(s, seat)}: "Posso?" for the ${cardTxt(s.posso.card)}`);
+      feed(s, seat, 'posso', [s.posso.card]);
       return null;
     }
     if (T === 'answer') {
@@ -498,11 +518,13 @@ const Posso = (() => {
         s.possoLock = true; s.posso = null;
         if (s.rules.deadCard) s.deadPile = true;
         log(s, `${nm(s, seat)} says yes: ${nm(s, caller)} buys the ${cardTxt(c1)} plus a blind card`);
+        feed(s, seat, 'yes', [c1], { to: caller });
       } else {
         const c = s.pile.pop();
         hand.push(c); s.posso = null; s.possoLock = true;
         s.phase = 'play';
         log(s, `${nm(s, seat)} says no and takes the ${cardTxt(c)}`);
+        feed(s, seat, 'no', [c], { to: caller });
       }
       return null;
     }
@@ -517,10 +539,12 @@ const Posso = (() => {
         if (!s.pile.length) return 'Pile is empty';
         c = s.pile.pop();
         log(s, `${nm(s, seat)} takes the ${cardTxt(c)} from the pile`);
+        feed(s, seat, 'take', [c]);
       } else {
         c = stackDraw(s) || s.pile.pop();
         if (!c) { log(s, 'No cards left anywhere: play on without drawing'); s.phase = 'play'; return null; }
         log(s, `${nm(s, seat)} draws from the stack`);
+        feed(s, seat, 'draw');
       }
       hand.push(c); s.lastDrawn = { seat, id: c.id };
       s.phase = 'play'; s.deadPile = false;
@@ -549,6 +573,7 @@ const Posso = (() => {
       melds.forEach(m => s.melds.push({ ...m, id: ++s.meldSeq, owner: seat }));
       s.down[seat] = true;
       log(s, `⬇️ ${nm(s, seat)} goes down`);
+      feed(s, seat, 'down', all.map(id => byId[id]));
       if (!hand.length) endHand(s, seat);
       return null;
     }
@@ -574,6 +599,7 @@ const Posso = (() => {
       s.melds[mi] = m;
       takeCards(s, seat, ids);
       log(s, `${nm(s, seat)} puts down ${ids.map(id => cardTxt(byId[id])).join(', ')}`);
+      feed(s, seat, 'put', ids.map(id => byId[id]), { owner: s.melds[mi].owner });
       if (!hand.length) endHand(s, seat);
       return null;
     }
@@ -582,6 +608,7 @@ const Posso = (() => {
       if (!c) return "You don't hold that card";
       s.pile.push(c[0]);
       log(s, `${nm(s, seat)} discards the ${cardTxt(c[0])}`);
+      feed(s, seat, 'discard', [c[0]]);
       if (!hand.length) { endHand(s, seat); return null; }
       finishTurn(s);
       return null;
@@ -599,6 +626,7 @@ const Posso = (() => {
     if (s.hands[me].length) {
       s.pile.push(s.hands[me].shift());
       log(s, `${nm(s, me)} flips the ${cardTxt(s.pile[s.pile.length - 1])} onto the pile`);
+      feed(s, me, 'discard', [s.pile[s.pile.length - 1]]);
     }
     finishTurn(s);
     return true;
@@ -742,18 +770,18 @@ const Posso = (() => {
     }
     if (!s.down[me]) {
       const g = findGroups(h, req);
-      if (g && !act(s, me, { type: 'goDown', groups: g }) && s.phase !== 'play') return true;
+      if (g && !act(s, me, { type: 'goDown', groups: g })) return true;
     }
     if (s.down[me]) {
-      let progress = true;
-      while (progress && s.phase === 'play') {
-        progress = false;
-        for (const c of [...s.hands[me]]) {
-          for (const m of s.melds) if (!act(s, me, { type: 'putDown', ids: [c.id], meld: m.id })) { progress = true; break; }
-          if (progress || s.phase !== 'play') break;
+      // put down everything that fits on one group, one group per step
+      for (const m of s.melds) {
+        const fits = [];
+        let mm = m;
+        for (const c of [...s.hands[me]].sort((a, b) => isWild(a) - isWild(b))) {
+          const r = addToMeld(mm, c); if (r.meld) { mm = r.meld; fits.push(c.id); }
         }
+        if (fits.length && !act(s, me, { type: 'putDown', ids: fits, meld: m.id })) return true;
       }
-      if (s.phase !== 'play') return true;
     }
     const hh = s.hands[me];
     if (!hh.length) return true;
@@ -842,6 +870,23 @@ function pixSvg(rows, colors) {
   return `<svg viewBox="0 0 ${w} ${hgt}" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg">${r}</svg>`;
 }
 const SUIT_SVG = {}; for (const k in PIX) SUIT_SVG[k] = pixSvg(PIX[k]);
+const AV = {
+  'Sister Ruth': { rows: ['..bbbbbb..', '.bbbbbbbb.', 'bbwwwwwwbb', 'bwsssssswb', 'bwsksskswb', 'bwsssssswb', 'bwssrrsswb', 'bbwsssswbb', 'bbbwwwwbbb', 'bbbbbbbbbb'], c: { b: '#1c0f09', w: '#fff4dc', s: '#f1c27d', k: '#1c0f09', r: '#d7263d' } },
+  'Zio Franco': { rows: ['..gggggg..', '.gggggggg.', 'gggggggggg', '.ssssssss.', '.skssssks.', '.ssssssss.', '.smmmmmms.', '.ssssssss.', '..ssssss..', '.cccccccc.'], c: { g: '#6b7b8c', s: '#d9a066', k: '#1c0f09', m: '#3b2314', c: '#8a4b2a' } },
+  'Nonna Pina': { rows: ['....hh....', '..hhhhhh..', '.hhhhhhhh.', '.hssssssh.', '.okossoko.', '.ssssssss.', '.sssrrsss.', '..ssssss..', '.pppppppp.', 'pppppppppp'], c: { h: '#c9c2b8', s: '#f1c27d', o: '#1c0f09', k: '#1c0f09', r: '#d7263d', p: '#7b3f8c' } },
+};
+const HUMAN = ['..hhhhhh..', '.hhhhhhhh.', '.hssssssh.', '.ssssssss.', '.skssssks.', '.ssssssss.', '.sssrrsss.', '..ssssss..', '.tttttttt.', 'tttttttttt'];
+const HAIR = ['#1c0f09', '#c4561e', '#e8c15a', '#6b3e1f', '#8a8a8a'], SKIN = ['#f1c27d', '#c68642', '#ffdbac', '#8d5524', '#e0ac69'], SHIRT = ['#2ec4b6', '#d7263d', '#f4b942', '#8cc63f', '#ff4fa3', '#4a6fa5', '#e07a2e', '#7b3f8c'];
+const PHANTOM = ['..wwwwww..', '.wwwwwwww.', 'wwkwwwwkww', 'wwkwwwwkww', 'wwwwwwwwww', 'wwwwkkwwww', 'wwwwwwwwww', 'wwwwwwwwww', 'wwwwwwwwww', 'w.ww..ww.w'];
+function avatar(i, px = 28) {
+  const p = view && view.seats ? view.seats[i] : null;
+  let svg;
+  if (p && AV[p.name] && p.bot) svg = pixSvg(AV[p.name].rows, AV[p.name].c);
+  else if (p && p.phantom) svg = pixSvg(PHANTOM, { w: '#e8e0d0', k: '#1c0f09' });
+  else svg = pixSvg(HUMAN, { h: HAIR[i % 5], s: SKIN[(i * 3) % 5], k: '#1c0f09', r: '#b5402e', t: SHIRT[i % 8] });
+  const d = document.createElement('span'); d.className = 'av'; d.style.width = d.style.height = px + 'px';
+  d.innerHTML = svg; return d;
+}
 const CUP = ['....s..s..s.....','.....s..s..s....','....s..s..s.....','................','..wwwwwwwwwww...','..wbbbbbbbbbw...','..wwwwwwwwwwwww.','..wrrrrrrrrrw..w','..wrrwwwwrrrw..w','..wrrwwwwrrrwww.','..wrrrrrrrrrw...','...wrrrrrrrw....','.gggggggggggggg.','..gggggggggggg..'];
 function cupEl() {
   const steam = CUP.slice(0, 3), body = CUP.slice(3);
@@ -988,9 +1033,9 @@ function broadcast() {
       botT = setTimeout(() => {
         if (state.phase === 'draw' && !state.posso && Posso.botPosso(state)) return broadcast();
         if (Posso.botStep(state)) broadcast();
-      }, state.posso ? 1100 : state.phase === 'draw' ? 1000 : 1400);
+      }, (state.posso ? 1400 : state.phase === 'draw' ? 1300 : 1700) * pace);
     } else if (state.phase === 'draw' && !state.posso && !state.possoLock && state.seats.some(p => p.bot)) {
-      botT = setTimeout(() => { if (Posso.botPosso(state)) broadcast(); }, 900);
+      botT = setTimeout(() => { if (Posso.botPosso(state)) broadcast(); }, 1200);
     }
   }
   // phantoms
@@ -1001,6 +1046,7 @@ function broadcast() {
 }
 
 const BOT_NAMES = ['Sister Ruth', 'Zio Franco', 'Nonna Pina'];
+let pace = store.get('posso-pace', 1.6);
 function startSolo(name, nBots, espresso) {
   peer && peer.destroy(); peer = null;
   isHost = true; code = 'SOLO';
@@ -1025,6 +1071,10 @@ function openSolo() {
     h('div', { class: 'row' },
       h('button', { class: esp ? 'primary' : '', style: 'flex:1', onclick: () => { esp = true; render(); } }, 'Espresso 5'),
       h('button', { class: !esp ? 'primary' : '', style: 'flex:1', onclick: () => { esp = false; render(); } }, 'Lungo 10')),
+    h('div', { class: 'rtitle', text: 'Pace' }),
+    h('div', { class: 'row' },
+      h('button', { class: pace > 1 ? 'primary' : '', style: 'flex:1', onclick: () => { pace = 1.6; store.set('posso-pace', pace); render(); } }, 'Relaxed'),
+      h('button', { class: pace <= 1 ? 'primary' : '', style: 'flex:1', onclick: () => { pace = 0.8; store.set('posso-pace', pace); render(); } }, 'Brisk')),
     h('button', { class: 'gold', onclick: () => { closeModal(); store.del('posso-host'); startSolo(n, bots, esp); } }, 'Deal me in'),
     h('button', { class: 'ghost', onclick: closeModal }, 'Cancel'));
   render();
@@ -1153,22 +1203,25 @@ function renderGame() {
   $('reqTxt').replaceChildren(h('span', { text: `Hand ${v.round}/${v.plan.length} · ` }), h('b', { text: Posso.reqText(v.hand) }));
   // players
   $('players').replaceChildren(...v.seats.map((p, i) => h('div', { class: 'pchip' + (v.turn === i && (v.phase === 'draw' || v.phase === 'play') ? ' turn' : '') + (v.online && !v.online[i] ? ' off' : '') },
-    h('div', { class: 'n', text: (i === v.dealer ? '🃏 ' : '') + p.name + (i === me ? ' (you)' : '') }),
-    p.phantom ? h('div', { text: 'phantom' }) : h('div', { text: `${v.counts[i]} cards${v.down[i] ? ' · down' : ''}` }),
-    p.phantom ? null : h('div', { text: `${v.scores[i]} pts${v.scores[i] > 500 ? ' 🚽' : ''}` }))));
+    avatar(i, 26), h('div', null,
+    h('div', { class: 'n', text: i === me ? 'You' : p.name }),
+    p.phantom ? h('div', { text: 'phantom' }) : h('div', { text: `${v.counts[i]} cards${v.down[i] ? ' ⬇' : ''}${i === v.dealer ? ' 🃏' : ''}` }),
+    p.phantom ? null : h('div', { text: `${v.scores[i]} pts${v.scores[i] > 500 ? ' 🚽' : ''}` })))));
+  const tc = $('players').querySelector('.pchip.turn'); if (tc) tc.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
   // status
   const st = $('status'); let msg = '', mineS = false;
   const tn = v.seats[v.turn].name;
   if (v.phase === 'draw') {
     if (v.posso) msg = `${v.seats[v.posso.caller].name} called Posso! Waiting for ${myTurn ? 'you' : tn}…`;
     else if (myTurn) { msg = v.deadPile ? 'Your turn: dead card, draw from the stack' : 'Your turn: draw from the stack or the pile'; mineS = true; }
-    else msg = `${tn} to draw…`;
+    else msg = `${tn}'s turn: drawing…`;
   } else if (v.phase === 'play') {
     if (myTurn) { mineS = true; msg = v.down[me] ? 'Put down cards on any group, then discard' : 'Go down if you can, then discard one'; if (Posso.REQS[v.hand].allOut && !v.down[me]) msg = 'Last hand: go down with every card at once, or discard'; }
-    else msg = `${tn} is playing…`;
+    else msg = `${tn}'s turn: thinking…`;
   } else msg = 'Hand over';
-  st.textContent = msg; st.classList.toggle('me', mineS);
-  $('logline').textContent = v.log[v.log.length - 1] || '';
+  st.replaceChildren(...((v.phase === 'draw' || v.phase === 'play') ? [avatar(v.turn, 26)] : []), h('span', { text: msg }));
+  st.classList.toggle('me', mineS); st.classList.toggle('them', !mineS && (v.phase === 'draw' || v.phase === 'play'));
+  renderFeed(v);
   // table
   const tbl = $('table'); tbl.replaceChildren();
   const canPut = myTurn && v.phase === 'play' && v.down[me] && sel.size > 0;
@@ -1184,12 +1237,12 @@ function renderGame() {
   $('stackCt').textContent = v.stackCount;
   $('stack').classList.toggle('glow', canDraw);
   $('stack').onclick = canDraw ? () => send({ type: 'draw', from: 'stack' }) : null;
-  $('stackN').textContent = 'stack';
+  $('stackN').textContent = 'stack'; $('stackN').classList.toggle('tapme', canDraw);
   const pile = $('pile');
   const pileOk = canDraw && v.pileTop && !v.deadPile;
   pile.replaceChildren(v.pileTop ? cardEl(v.pileTop, { size: 'big', onclick: pileOk ? () => send({ type: 'draw', from: 'pile' }) : null }) : h('div', { class: 'back', style: 'opacity:.25' }));
   if (pileOk && pile.firstChild) pile.firstChild.classList.add('glow');
-  $('pileN').textContent = v.deadPile ? 'dead card' : 'pile';
+  $('pileN').textContent = v.deadPile ? 'dead card' : 'pile'; $('pileN').classList.toggle('tapme', !!pileOk);
   // posso button
   const canPosso = v.phase === 'draw' && !myTurn && v.pileTop && !v.possoLock && !(v.rules.noPossoDown && v.down[me]) && (!v.posso || ((me - v.turn + v.seats.length) % v.seats.length) < ((v.posso.caller - v.turn + v.seats.length) % v.seats.length));
   $('possoBtn').classList.toggle('hidden', !canPosso);
@@ -1206,7 +1259,22 @@ function renderGame() {
   $('downBtn').disabled = !playing;
   $('discardBtn').disabled = !(playing && sel.size === 1);
   $('discardBtn').textContent = v.down[me] && playing && sel.size ? 'Discard (1 card)' : 'Discard';
-  if (v.down[me] && playing && sel.size) $('status').textContent = sel.size === 1 ? 'Tap a group to put it down, or Discard' : 'Tap a group to put these down';
+  if (v.down[me] && playing && sel.size) $('status').lastChild.textContent = sel.size === 1 ? 'Tap a group to put it down, or Discard' : 'Tap a group to put these down';
+}
+
+const FEED_TXT = {
+  draw: () => 'drew from the stack', take: () => 'took from the pile', discard: () => 'discarded',
+  down: () => 'went down!', put: (f, v) => f.owner === f.seat ? 'added to their group' : `added to ${f.owner === v.me ? 'your' : v.seats[f.owner].name + "'s"} group`,
+  posso: () => 'shouted POSSO for', yes: (f, v) => `said yes: ${f.to === v.me ? 'you get' : v.seats[f.to].name + ' gets'}`,
+  no: () => 'said no and took', out: () => 'went out! 🏁',
+};
+function renderFeed(v) {
+  const items = (v.feed || []).slice(-3);
+  $('feed').replaceChildren(...items.map((f, k) => h('div', { class: 'fi' + (k === items.length - 1 ? ' latest' : '') },
+    avatar(f.seat, 20),
+    h('span', { text: (f.seat === v.me ? 'You' : v.seats[f.seat].name) + ' ' + FEED_TXT[f.k](f, v) }),
+    h('span', { class: 'cs' }, (f.cards || []).slice(0, 8).map(c => cardEl(c, { size: 'mini' }))),
+    f.cards && f.cards.length > 8 ? h('span', { text: '…' }) : null)));
 }
 
 function tickTimer() {
