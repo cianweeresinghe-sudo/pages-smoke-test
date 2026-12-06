@@ -267,6 +267,8 @@ table.sc tr.tot td{border-top:4px solid var(--ink);color:var(--red)}
 #hint{font-size:20px;line-height:1.05;padding:2px 2px 3px;white-space:normal;overflow:visible}
 #hint.me{color:var(--mus)}
 #hint b{color:#fff;font-weight:400;background:var(--red);padding:0 4px}
+#pile.dropping .c,#pile.dropping .back{outline:4px solid var(--pink);outline-offset:3px}
+#pileN.dropme{color:var(--pink)!important}
 #hint b.gd{background:var(--mus);color:var(--ink)}
 .actions button.soft{background:var(--esp);color:#bfa27a}
 #discardBtn.soft:not(:disabled){color:#ff8a9a;box-shadow:0 -3px 0 0 var(--red),0 3px 0 0 var(--red),-3px 0 0 0 var(--red),3px 0 0 0 var(--red)}
@@ -1329,7 +1331,7 @@ function gameHint(v) {
     if (v.down[me]) return [sel.size ? (sel.size === 1 ? '▶ Tap a group to add it, or <b>DISCARD</b> it' : '▶ Tap a group to add these') : '▶ Add spare cards to groups, then pick one to <b>DISCARD</b>', true];
     if (targetReady(v)) return ['▶ You can <b class="gd">GO DOWN</b> now! Or pick a card to <b>DISCARD</b>', true];
     if (Posso.REQS[v.hand].allOut) return ['▶ Not ready yet: tap a card, then <b>DISCARD</b> to end your turn', true];
-    return [sel.size === 1 ? '▶ Now tap <b>DISCARD</b> to end your turn' : '▶ Not ready to go down: tap a card you don\'t need, then <b>DISCARD</b>', true];
+    return [sel.size === 1 ? '▶ Now tap <b>DISCARD</b> or the pile to end your turn' : '▶ Not ready to go down: drag a card you don\'t need onto the pile, or tap it then <b>DISCARD</b>', true];
   }
   return ['Hand over', false];
 }
@@ -1363,9 +1365,13 @@ function renderGame() {
   $('stackN').textContent = 'stack'; $('stackN').classList.toggle('tapme', canDraw);
   const pile = $('pile');
   const pileOk = canDraw && v.pileTop && !v.deadPile;
-  pile.replaceChildren(v.pileTop ? cardEl(v.pileTop, { size: 'big', onclick: pileOk ? () => send({ type: 'draw', from: 'pile' }) : null }) : h('div', { class: 'back', style: 'opacity:.25' }));
-  if (pileOk && pile.firstChild) pile.firstChild.classList.add('glow');
-  $('pileN').textContent = v.deadPile ? 'dead card' : 'pile'; $('pileN').classList.toggle('tapme', !!pileOk);
+  const dropOk = myTurn && v.phase === 'play' && sel.size === 1;
+  const doDiscard = () => { const [id] = [...sel]; sel.clear(); send({ type: 'discard', id }); };
+  pile.replaceChildren(v.pileTop ? cardEl(v.pileTop, { size: 'big' }) : h('div', { class: 'back', style: 'opacity:.25' }));
+  pile.onclick = pileOk ? () => send({ type: 'draw', from: 'pile' }) : dropOk ? doDiscard : null;
+  pile.classList.toggle('tap', !!(pileOk || dropOk));
+  if ((pileOk || dropOk) && pile.firstChild) pile.firstChild.classList.add('glow', 'tap');
+  $('pileN').textContent = dropOk ? '▲ tap to discard' : v.deadPile ? 'dead card' : 'pile'; $('pileN').classList.toggle('tapme', !!pileOk); $('pileN').classList.toggle('dropme', !!dropOk);
   const canPosso = v.phase === 'draw' && !myTurn && v.pileTop && !v.possoLock && !(v.rules.noPossoDown && v.down[me]) && (!v.posso || ((me - v.turn + v.seats.length) % v.seats.length) < ((v.posso.caller - v.turn + v.seats.length) % v.seats.length));
   $('possoBtn').classList.add('hidden');
   renderPossoPop(v, canPosso);
@@ -1706,12 +1712,17 @@ function openRules() {
     drag.el.style.transform = `translate(${dx}px,${dy}px)`;
     clearDrop();
     const t = target(e.clientX, e.clientY); if (t) t.n.classList.add(t.after ? 'dropR' : 'dropL');
+    const over = document.elementsFromPoint(e.clientX, e.clientY).some(n => n.id === 'pile' || (n.closest && n.closest('#pile')));
+    $('pile').classList.toggle('dropping', over && view.turn === view.me && view.phase === 'play');
   });
   const end = e => {
+    $('pile').classList.remove('dropping');
     if (!drag) return;
     const d = drag; drag = null; clearDrop();
     if (!d.moved) { sel.has(d.id) ? sel.delete(d.id) : sel.add(d.id); renderGame(); return; }
     d.el.style.transform = ''; d.el.classList.remove('dragging');
+    const overPile = document.elementsFromPoint(e.clientX, e.clientY).some(n => n.id === 'pile' || (n.closest && n.closest('#pile')));
+    if (overPile && view && view.turn === view.me && view.phase === 'play') { sel.clear(); send({ type: 'discard', id: d.id }); return; }
     const t = (() => { drag = d; const r = target(e.clientX, e.clientY); drag = null; return r; })();
     if (t) {
       // move the dragged card, plus any other selected cards, next to the target
