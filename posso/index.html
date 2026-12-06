@@ -262,6 +262,25 @@ table.sc tr.tot td{border-top:4px solid var(--ink);color:var(--red)}
  .seat .sn{max-width:180px;font-size:9px}
  .hand .c{width:56px;height:80px}
 }
+
+#game>.table{position:relative}
+#hint{font-size:20px;line-height:1.05;padding:2px 2px 3px;white-space:normal;overflow:visible}
+#hint.me{color:var(--mus)}
+#hint b{color:#fff;font-weight:400;background:var(--red);padding:0 4px}
+#hint b.gd{background:var(--mus);color:var(--ink)}
+.actions button.soft{background:var(--esp);color:#bfa27a}
+#discardBtn.soft:not(:disabled){color:#ff8a9a;box-shadow:0 -3px 0 0 var(--red),0 3px 0 0 var(--red),-3px 0 0 0 var(--red),3px 0 0 0 var(--red)}
+.actions button.ready{animation:none;outline:3px solid #fff;outline-offset:2px}
+.iosbrowser #game{padding-bottom:10px}
+.ppop{position:absolute;left:50%;top:50%;transform:translate(-50%,-55%);z-index:8;background:var(--esp2);color:var(--cream);padding:12px 14px 12px;display:flex;flex-direction:column;align-items:center;gap:8px;min-width:250px;
+ box-shadow:0 0 0 4px var(--pink),0 0 0 8px var(--ink),8px 10px 0 8px rgba(0,0,0,.45)}
+.ppop .who{display:flex;gap:8px;align-items:center;font-size:19px}
+.ppop .useful{font:8px "Press Start 2P",monospace;background:var(--pist);color:var(--ink);padding:5px 6px}
+.ppop .row{gap:10px}
+.ppop .pbig{font-size:15px;padding:14px 16px;background:var(--pink);color:#fff;text-shadow:2px 2px 0 #8a1c55}
+.ppop .pass{background:var(--esp);color:#bfa27a;font-size:9px}
+.ppop .bar{height:5px;background:var(--pink);width:100%;transform-origin:left;animation:pbar var(--pt,3s) linear forwards}
+@keyframes pbar{to{transform:scaleX(0)}}
 </style>
 </head>
 <body>
@@ -319,6 +338,7 @@ table.sc tr.tot td{border-top:4px solid var(--ink);color:var(--red)}
   <div class="players" id="players"></div>
   <div class="table">
     <div class="melds" id="table"></div>
+    <div class="ppop hidden" id="ppop"></div>
     <div class="dock">
       <div class="pilebox"><div class="back tap" id="stack"><span id="stackCt"></span></div><span id="stackN"></span></div>
       <div class="pilebox"><div id="pile"></div><span id="pileN">pile</span></div>
@@ -326,7 +346,8 @@ table.sc tr.tot td{border-top:4px solid var(--ink);color:var(--red)}
     </div>
   </div>
   <div class="handwrap">
-    <div class="handbar"><span id="hint"></span><span class="sp"></span><span id="handInfo"></span><button class="ghost" id="sortBtn">⇅</button><button class="ghost hidden" id="clearSel">✕</button></div>
+    <div id="hint"></div>
+    <div class="handbar"><span id="handInfo"></span><span class="sp"></span><button class="ghost" id="sortBtn">⇅</button><button class="ghost hidden" id="clearSel">✕</button></div>
     <div class="hand" id="hand"></div>
     <div class="actions">
       <button class="gold" id="downBtn">Go down</button>
@@ -1126,7 +1147,7 @@ function broadcast() {
       botT = setTimeout(() => {
         if (state.phase === 'draw' && !state.posso && Posso.botPosso(state)) return broadcast();
         if (Posso.botStep(state)) broadcast();
-      }, (state.posso ? 1400 : state.phase === 'draw' ? 1300 : 1700) * pace);
+      }, (state.posso ? 1400 : state.phase === 'draw' ? (state.pile.length && !state.possoLock ? 2200 : 1100) : 1700) * pace);
     } else if (state.phase === 'draw' && !state.posso && !state.possoLock && state.seats.some(p => p.bot)) {
       botT = setTimeout(() => { if (Posso.botPosso(state)) broadcast(); }, 1200);
     }
@@ -1291,6 +1312,11 @@ function renderLobby() {
 }
 
 // ---------- game render ----------
+function targetReady(v) {
+  const req = Posso.REQS[v.hand], mine = v.hands[v.me] || [], prog = partProgress(mine, req);
+  return prog.every(p => p.have >= p.n) && (!req.allOut || !!findAllOut(mine, req));
+}
+function findAllOut(mine, req) { try { return Posso.findGroups(mine, req); } catch { return null; } }
 function gameHint(v) {
   const me = v.me, myTurn = v.turn === me, tn = v.seats[v.turn].name;
   if (v.phase === 'draw') {
@@ -1300,9 +1326,10 @@ function gameHint(v) {
   }
   if (v.phase === 'play') {
     if (!myTurn) return [`${tn} is playing…`, false];
-    if (v.down[me]) return [sel.size ? (sel.size === 1 ? '▶ Tap a group to add it, or Discard' : '▶ Tap a group to add these') : '▶ Add cards to groups, then discard one', true];
-    if (Posso.REQS[v.hand].allOut) return ['▶ Go down with every card, or discard', true];
-    return ['▶ Go down if you can, then discard one', true];
+    if (v.down[me]) return [sel.size ? (sel.size === 1 ? '▶ Tap a group to add it, or <b>DISCARD</b> it' : '▶ Tap a group to add these') : '▶ Add spare cards to groups, then pick one to <b>DISCARD</b>', true];
+    if (targetReady(v)) return ['▶ You can <b class="gd">GO DOWN</b> now! Or pick a card to <b>DISCARD</b>', true];
+    if (Posso.REQS[v.hand].allOut) return ['▶ Not ready yet: tap a card, then <b>DISCARD</b> to end your turn', true];
+    return [sel.size === 1 ? '▶ Now tap <b>DISCARD</b> to end your turn' : '▶ Not ready to go down: tap a card you don\'t need, then <b>DISCARD</b>', true];
   }
   return ['Hand over', false];
 }
@@ -1320,7 +1347,7 @@ function renderGame() {
   renderBubble(v);
   // hint
   const [hint, mineH] = gameHint(v);
-  $('hint').textContent = hint; $('hint').classList.toggle('me', mineH);
+  $('hint').innerHTML = hint; $('hint').classList.toggle('me', mineH);
   // table
   const tbl = $('table'); tbl.replaceChildren();
   const canPut = myTurn && v.phase === 'play' && v.down[me] && sel.size > 0;
@@ -1340,8 +1367,8 @@ function renderGame() {
   if (pileOk && pile.firstChild) pile.firstChild.classList.add('glow');
   $('pileN').textContent = v.deadPile ? 'dead card' : 'pile'; $('pileN').classList.toggle('tapme', !!pileOk);
   const canPosso = v.phase === 'draw' && !myTurn && v.pileTop && !v.possoLock && !(v.rules.noPossoDown && v.down[me]) && (!v.posso || ((me - v.turn + v.seats.length) % v.seats.length) < ((v.posso.caller - v.turn + v.seats.length) % v.seats.length));
-  $('possoBtn').classList.toggle('hidden', !canPosso);
-  $('possoBtn').onclick = () => send({ type: 'posso' });
+  $('possoBtn').classList.add('hidden');
+  renderPossoPop(v, canPosso);
   // hand (overlapping fan)
   const mine = v.hands[me] || [];
   const byId = {}; mine.forEach(c => byId[c.id] = c);
@@ -1355,7 +1382,12 @@ function renderGame() {
   const playing = myTurn && v.phase === 'play';
   $('downBtn').classList.toggle('hidden', !!v.down[me]);
   $('downBtn').disabled = !playing;
-  $('discardBtn').disabled = !(playing && sel.size === 1);
+  const ready = playing && !v.down[me] && targetReady(v);
+  $('downBtn').classList.toggle('soft', !ready); $('downBtn').classList.toggle('gold', ready); $('downBtn').classList.toggle('ready', ready);
+  $('discardBtn').disabled = !playing;
+  const one = sel.size === 1 ? byId[[...sel][0]] : null;
+  $('discardBtn').textContent = one ? `Discard ${Posso.cardTxt(one)}` : 'Discard';
+  $('discardBtn').classList.toggle('soft', playing && !one);
 }
 function fanHand() {
   const hd = $('hand'), cards = hd.children, n = cards.length; if (!n) return;
@@ -1364,6 +1396,30 @@ function fanHand() {
   hd.style.setProperty('--ov', (step - cw) + 'px');
 }
 window.addEventListener('resize', () => { if (view && view.hands) { fanHand(); renderBubble(view); } });
+
+let possoPassed = null;
+function renderPossoPop(v, can) {
+  const el = $('ppop'), key = (v.feedSeq || 0) + ':' + v.round + ':' + (v.pileTop && v.pileTop.id);
+  const lastD = (v.feed || []).filter(f => f.k === 'discard').slice(-1)[0];
+  if (!can || possoPassed === key || (lastD && lastD.seat === v.me && lastD.cards[0] && v.pileTop && lastD.cards[0].id === v.pileTop.id)) { el.classList.add('hidden'); return; }
+  const card = v.pileTop, mine = v.hands[v.me] || [], req = Posso.REQS[v.hand];
+  const sum = hh => partProgress(hh, req).reduce((x, p) => x + Math.min(p.have, p.n), 0);
+  const useful = !v.down[v.me] && (Posso.isWild(card) || sum([...mine, card]) > sum(mine));
+  const last = (v.feed || []).filter(f => f.k === 'discard').slice(-1)[0];
+  const who = last ? (last.seat === v.me ? 'You' : v.seats[last.seat].name) : 'Someone';
+  const nextName = v.seats[v.turn].name;
+  el.replaceChildren(...[
+    h('div', { class: 'who' }, last ? avatar(last.seat, 22) : null, h('span', { text: `${who} threw away` })),
+    cardEl(card, { size: 'big' }),
+    useful ? h('div', { class: 'useful', text: '👀 USEFUL FOR YOU' }) : null,
+    h('div', { class: 'row' },
+      h('button', { class: 'pbig', onclick: () => send({ type: 'posso' }) }, 'Posso!'),
+      h('button', { class: 'pass', onclick: () => { possoPassed = key; el.classList.add('hidden'); } }, 'Pass')),
+    h('div', { style: 'font-size:16px;color:#bfa27a', text: `Grab it before ${nextName} draws. You get it plus a mystery card.` }),
+    v.seats[v.turn].bot ? h('div', { class: 'bar', style: `--pt:${(2200 * pace / 1000).toFixed(1)}s` }) : null].filter(Boolean));
+  el.classList.remove('hidden');
+  document.querySelectorAll('.bubble').forEach(b => b.remove());
+}
 
 function renderBubble(v) {
   document.querySelectorAll('.bubble').forEach(b => b.remove());
@@ -1674,7 +1730,7 @@ function openRules() {
 $('sortBtn').onclick = () => { sortMode = sortMode === 'suit' ? 'rank' : 'suit'; store.set('posso-sort', sortMode); order = sortHand(view.hands[view.me]).map(c => c.id); renderGame(); toast(sortMode === 'suit' ? 'Sorted by suit' : 'Sorted by number'); };
 $('target').onclick = openTarget;
 $('clearSel').onclick = () => { sel.clear(); renderGame(); };
-$('discardBtn').onclick = () => { const [id] = [...sel]; sel.clear(); send({ type: 'discard', id }); };
+$('discardBtn').onclick = () => { if (sel.size !== 1) { toast(sel.size ? 'Pick just one card to discard' : 'Tap the card you want to throw away first'); return; } const [id] = [...sel]; sel.clear(); send({ type: 'discard', id }); };
 $('downBtn').onclick = openGoDown;
 $('scoresBtn').onclick = () => (view.phase === 'handOver' || view.phase === 'gameOver') ? openHandOver() : openScores();
 $('rulesBtn1').onclick = openRules; $('rulesBtn2').onclick = openRules;
