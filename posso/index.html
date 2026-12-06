@@ -206,6 +206,62 @@ table.sc tr.tot td{border-top:4px solid var(--ink);color:var(--red)}
 .c.dropR{box-shadow:6px 0 0 0 var(--pink),0 -3px 0 0 var(--ink),0 3px 0 0 var(--ink),-3px 0 0 0 var(--ink)!important}
 #hand .c{touch-action:none}
 .mute{position:fixed;bottom:calc(10px + env(safe-area-inset-bottom));right:8px;z-index:6;padding:8px;font-size:9px}
+
+/* ===== compact table layout ===== */
+#game>.table{flex:1 1 auto;min-height:120px;display:flex;flex-direction:column;padding:0;overflow:hidden}
+.melds{flex:1 1 auto;overflow-y:auto;padding:8px 8px 4px;display:flex;flex-direction:column;gap:5px}
+.c .si{display:none}
+.hand .c .si{display:block;position:absolute;top:21px;left:5px;width:11px;height:11px}.hand .c .si svg{width:100%;height:100%;display:block}
+@media (min-width:900px) and (orientation:landscape){.hand .c .si{top:25px;width:13px;height:13px}}
+.mrow{display:flex;align-items:center;gap:5px}
+.mrow .av{width:18px;height:18px}
+.meld{flex:1;padding:4px}
+.empty{font-size:19px;padding:10px 14px;margin-top:8px}
+.dock{flex:0 0 auto;display:flex;gap:12px;justify-content:center;align-items:center;padding:6px 8px 8px;background:linear-gradient(rgba(28,15,9,0),rgba(28,15,9,.88) 30%)}
+.dock .pilebox{color:var(--cream);text-shadow:1px 1px 0 var(--ink)}
+.tstrip{display:flex;align-items:center;gap:8px;width:100%;margin:0;padding:6px 10px;background:var(--cream);color:var(--ink);text-transform:none;font:18px/1 "VT323",monospace;box-shadow:none;border-bottom:4px solid var(--ink);text-align:left}
+.tstrip:active{transform:none}
+.tstrip .tl{font:7px "Press Start 2P",monospace;color:var(--red);flex:0 0 auto}
+.tstrip .tp{white-space:nowrap}
+.tstrip .tp b{color:#3a7a2a;font-weight:400}
+.tstrip .sep{color:#b99a6a}
+.tstrip .more{margin-left:auto;font:7px "Press Start 2P",monospace;color:#6b5034;flex:0 0 auto}
+.tstrip.ready{background:#dff3c8}
+.tstrip.isdown{background:#dff3c8}
+.players{gap:4px;padding:6px 8px 4px;position:relative;z-index:6;overflow-x:auto;overflow-y:visible}
+.seat{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:2px;width:76px;position:relative;padding:3px 0}
+.seat .av{width:30px!important;height:30px!important}
+.seat.turn .av{box-shadow:0 0 0 2px var(--ink),0 0 0 5px var(--teal)}
+.seat.off{opacity:.45}
+.seat .sn{font:6px/1.3 "Press Start 2P",monospace;max-width:70px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.seat.turn .sn{color:var(--teal)}
+.seat .sc{font-size:15px;line-height:1;color:#e8cfa4;white-space:nowrap}
+.bubble{position:fixed;z-index:15;background:var(--cream);color:var(--ink);font-size:17px;line-height:1;padding:4px 7px;display:flex;gap:5px;align-items:center;white-space:nowrap;box-shadow:0 0 0 2px var(--ink),3px 3px 0 0 var(--ink);pointer-events:none}
+.bubble::before{content:"";position:absolute;top:-8px;left:var(--tail,50%);border:5px solid transparent;border-bottom:4px solid var(--ink);transform:translateX(-50%)}
+.bubble .c.mini{width:20px;height:28px;margin:1px}.bubble .c.mini .r{font-size:7px;top:2px;left:2px}.bubble .c.mini .s{width:9px;height:9px;bottom:2px;right:2px}.bubble .c.mini.jk .r{font-size:3px}
+.bubble.posso{background:var(--pink);color:#fff}
+.bubble{animation:bubfade 5s forwards}
+@keyframes bubfade{0%,80%{opacity:1}100%{opacity:0}}
+#hint{font-size:18px;color:#e8cfa4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#hint.me{color:var(--mus)}
+#handInfo{font-size:16px;color:#bfa27a;white-space:nowrap}
+.handbar{gap:6px}
+.handbar button{padding:5px 7px;font-size:9px}
+.hand{display:flex;flex-wrap:nowrap;justify-content:center;max-height:none;overflow:visible;padding:16px 4px 2px;gap:0}
+.hand .c{margin:0}
+.hand .c+.c{margin-left:var(--ov,4px)}
+.hand .c{width:46px;height:66px}
+.hand .c.sel{transform:translateY(-14px)}
+@media (max-height:760px){.hand .c{width:42px;height:60px}}
+.iosbrowser #game{padding-bottom:84px}
+/* iPad / landscape: side panel */
+@media (min-width:900px) and (orientation:landscape){
+ #game{display:grid;grid-template-columns:300px 1fr;grid-template-rows:auto auto auto 1fr auto;grid-template-areas:"aw aw" "top top" "strip strip" "pl tbl" "hand hand"}
+ #game>.awning{grid-area:aw}#game>.top{grid-area:top}#game>.tstrip{grid-area:strip}#game>.players{grid-area:pl;flex-direction:column;overflow-y:auto;overflow-x:hidden;border-right:4px solid var(--ink)}#game>.table{grid-area:tbl}#game>.handwrap{grid-area:hand}
+ .seat{flex-direction:row;width:auto;gap:10px;padding:6px 10px}
+ .seat .sn{max-width:180px;font-size:9px}
+ .hand .c{width:56px;height:80px}
+}
 </style>
 </head>
 <body>
@@ -259,18 +315,18 @@ table.sc tr.tot td{border-top:4px solid var(--ink);color:var(--red)}
     <button class="ghost" id="rulesBtn2">?</button>
     <button class="ghost" id="scoresBtn">Scores</button>
   </div>
-  <div class="target" id="target"></div>
+  <button class="tstrip" id="target"></button>
   <div class="players" id="players"></div>
-  <div class="status" id="status"></div>
-  <div class="feed" id="feed"></div>
-  <div class="table" id="table"></div>
-  <div class="deckrow">
-    <div class="pilebox"><div class="back tap" id="stack"><span id="stackCt"></span></div><span id="stackN"></span></div>
-    <div class="pilebox"><div id="pile"></div><span id="pileN">pile</span></div>
-    <button class="posso hidden" id="possoBtn">Posso?</button>
+  <div class="table">
+    <div class="melds" id="table"></div>
+    <div class="dock">
+      <div class="pilebox"><div class="back tap" id="stack"><span id="stackCt"></span></div><span id="stackN"></span></div>
+      <div class="pilebox"><div id="pile"></div><span id="pileN">pile</span></div>
+      <button class="posso hidden" id="possoBtn">Posso?</button>
+    </div>
   </div>
   <div class="handwrap">
-    <div class="handbar"><span id="handInfo"></span><span class="sp"></span><button class="ghost" id="sortSuit">Suit</button><button class="ghost" id="sortRank">Rank</button><button class="ghost" id="clearSel">Clear</button></div>
+    <div class="handbar"><span id="hint"></span><span class="sp"></span><span id="handInfo"></span><button class="ghost" id="sortBtn">⇅</button><button class="ghost hidden" id="clearSel">✕</button></div>
     <div class="hand" id="hand"></div>
     <div class="actions">
       <button class="gold" id="downBtn">Go down</button>
@@ -954,6 +1010,7 @@ function cardEl(c, opts = {}) {
   const cls = ['c', opts.size || '', red ? 'red' : '', Posso.isWild(c) ? 'wild' : '', jk ? 'jk' : '', opts.sel ? 'sel' : '', opts.isNew ? 'new' : '', opts.onclick ? 'tap' : ''].join(' ');
   return h('div', { class: cls, onclick: opts.onclick },
     h('span', { class: 'r', text: jk ? 'JOKER' : (Posso.RANK_TXT[c.r] || c.r) }),
+    jk ? null : (() => { const s = h('span', { class: 'si' }); s.innerHTML = SUIT_SVG[c.s]; return s; })(),
     (() => { const s = h('span', { class: 's' }); s.innerHTML = SUIT_SVG[c.s]; return s; })());
 }
 
@@ -1234,41 +1291,43 @@ function renderLobby() {
 }
 
 // ---------- game render ----------
+function gameHint(v) {
+  const me = v.me, myTurn = v.turn === me, tn = v.seats[v.turn].name;
+  if (v.phase === 'draw') {
+    if (v.posso) return [`${v.posso.caller === me ? 'You' : v.seats[v.posso.caller].name} shouted Posso! Waiting for ${myTurn ? 'you' : tn}…`, myTurn];
+    if (myTurn) return [v.deadPile ? '▶ Your turn: draw from the stack (dead card)' : '▶ Your turn: tap the stack or the pile', true];
+    return [`${tn} is drawing…`, false];
+  }
+  if (v.phase === 'play') {
+    if (!myTurn) return [`${tn} is playing…`, false];
+    if (v.down[me]) return [sel.size ? (sel.size === 1 ? '▶ Tap a group to add it, or Discard' : '▶ Tap a group to add these') : '▶ Add cards to groups, then discard one', true];
+    if (Posso.REQS[v.hand].allOut) return ['▶ Go down with every card, or discard', true];
+    return ['▶ Go down if you can, then discard one', true];
+  }
+  return ['Hand over', false];
+}
+
 function renderGame() {
-  const v = view, me = v.me, myTurn = v.turn === me;
-  $('reqTxt').replaceChildren(h('span', { text: `Hand ${v.round} of ${v.plan.length}` }), h('b', { text: `  ·  ${Posso.REQS[v.hand].cards} cards` }));
+  const v = view, me = v.me, myTurn = v.turn === me, live = v.phase === 'draw' || v.phase === 'play';
+  $('reqTxt').replaceChildren(h('span', { text: `Hand ${v.round}/${v.plan.length}` }), h('b', { text: ` · ${Posso.REQS[v.hand].cards} cards` }));
   renderTarget(v);
   // players
-  $('players').replaceChildren(...v.seats.map((p, i) => h('div', { class: 'pchip' + (v.turn === i && (v.phase === 'draw' || v.phase === 'play') ? ' turn' : '') + (v.online && !v.online[i] ? ' off' : '') },
-    avatar(i, 26), h('div', null,
-    h('div', { class: 'n', text: i === me ? 'You' : p.name }),
-    p.phantom ? h('div', { text: 'phantom' }) : h('div', { text: `${v.counts[i]} cards${v.down[i] ? ' ⬇' : ''}${i === v.dealer ? ' 🃏' : ''}` }),
-    p.phantom ? null : h('div', { text: `${v.scores[i]} pts${v.scores[i] > 500 ? ' 🚽' : ''}` })))));
-  const tc = $('players').querySelector('.pchip.turn'); if (tc) tc.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
-  // status
-  const st = $('status'); let msg = '', mineS = false;
-  const tn = v.seats[v.turn].name;
-  if (v.phase === 'draw') {
-    if (v.posso) msg = `${v.seats[v.posso.caller].name} called Posso! Waiting for ${myTurn ? 'you' : tn}…`;
-    else if (myTurn) { msg = v.deadPile ? 'Your turn: dead card, draw from the stack' : 'Your turn: draw from the stack or the pile'; mineS = true; }
-    else msg = `${tn}'s turn: drawing…`;
-  } else if (v.phase === 'play') {
-    if (myTurn) { mineS = true; msg = v.down[me] ? 'Put down cards on any group, then discard' : 'Go down if you can, then discard one'; if (Posso.REQS[v.hand].allOut && !v.down[me]) msg = 'Last hand: go down with every card at once, or discard'; }
-    else msg = `${tn}'s turn: thinking…`;
-  } else msg = 'Hand over';
-  st.replaceChildren(...((v.phase === 'draw' || v.phase === 'play') ? [avatar(v.turn, 26)] : []), h('span', { text: msg }));
-  st.classList.toggle('me', mineS); st.classList.toggle('them', !mineS && (v.phase === 'draw' || v.phase === 'play'));
-  renderFeed(v);
+  $('players').replaceChildren(...v.seats.map((p, i) => h('div', { class: 'seat' + (v.turn === i && live ? ' turn' : '') + (v.online && !v.online[i] ? ' off' : ''), 'data-seat': i },
+    avatar(i, 30),
+    h('div', { class: 'sn', text: i === me ? 'You' : p.name }),
+    h('div', { class: 'sc', text: p.phantom ? 'phantom' : `${v.counts[i]}🂠${v.down[i] ? ' ⬇' : ''} ${v.scores[i]}${v.scores[i] > 500 ? '🚽' : ''}${i === v.dealer ? ' 🃏' : ''}` }))));
+  const tc = $('players').querySelector('.seat.turn'); if (tc) tc.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
+  renderBubble(v);
+  // hint
+  const [hint, mineH] = gameHint(v);
+  $('hint').textContent = hint; $('hint').classList.toggle('me', mineH);
   // table
   const tbl = $('table'); tbl.replaceChildren();
   const canPut = myTurn && v.phase === 'play' && v.down[me] && sel.size > 0;
   if (!v.melds.length) tbl.append(h('div', { class: 'empty', text: 'Nobody has gone down yet' }));
-  v.seats.forEach((p, i) => {
-    const ms = v.melds.filter(m => m.owner === i); if (!ms.length) return;
-    tbl.append(h('div', { class: 'owner', text: p.name + (i === me ? ' (you)' : '') }));
-    ms.forEach(m => tbl.append(h('div', { class: 'meld' + (canPut ? ' target' : ''), onclick: canPut ? () => { send({ type: 'putDown', meld: m.id, ids: [...sel] }); sel.clear(); } : null },
-      m.cards.map(c => cardEl(c, { size: 'mini' })))));
-  });
+  v.seats.forEach((p, i) => v.melds.filter(m => m.owner === i).forEach(m => tbl.append(h('div', { class: 'mrow' }, avatar(i, 18),
+    h('div', { class: 'meld' + (canPut ? ' target' : ''), onclick: canPut ? () => { send({ type: 'putDown', meld: m.id, ids: [...sel] }); sel.clear(); } : null },
+      m.cards.map(c => cardEl(c, { size: 'mini' })))))));
   // stack & pile
   const canDraw = myTurn && v.phase === 'draw' && !v.posso;
   $('stackCt').textContent = v.stackCount;
@@ -1280,24 +1339,48 @@ function renderGame() {
   pile.replaceChildren(v.pileTop ? cardEl(v.pileTop, { size: 'big', onclick: pileOk ? () => send({ type: 'draw', from: 'pile' }) : null }) : h('div', { class: 'back', style: 'opacity:.25' }));
   if (pileOk && pile.firstChild) pile.firstChild.classList.add('glow');
   $('pileN').textContent = v.deadPile ? 'dead card' : 'pile'; $('pileN').classList.toggle('tapme', !!pileOk);
-  // posso button
   const canPosso = v.phase === 'draw' && !myTurn && v.pileTop && !v.possoLock && !(v.rules.noPossoDown && v.down[me]) && (!v.posso || ((me - v.turn + v.seats.length) % v.seats.length) < ((v.posso.caller - v.turn + v.seats.length) % v.seats.length));
   $('possoBtn').classList.toggle('hidden', !canPosso);
   $('possoBtn').onclick = () => send({ type: 'posso' });
-  // hand
+  // hand (overlapping fan)
   const mine = v.hands[me] || [];
   const byId = {}; mine.forEach(c => byId[c.id] = c);
   const drawn = v.lastDrawn && v.lastDrawn.seat === me ? v.lastDrawn.id : null;
-  $('hand').classList.toggle('many', mine.length > 11);
-  $('hand').replaceChildren(...order.filter(id => byId[id]).map(id => { const el = cardEl(byId[id], { sel: sel.has(id), isNew: id === drawn && myTurn }); el.dataset.id = id; el.classList.add('tap'); return el; }));
+  const hd = $('hand');
+  hd.replaceChildren(...order.filter(id => byId[id]).map(id => { const el = cardEl(byId[id], { sel: sel.has(id), isNew: id === drawn && myTurn }); el.dataset.id = id; el.classList.add('tap'); return el; }));
+  fanHand();
   const pts = mine.reduce((a, c) => a + Posso.points(c), 0);
-  $('handInfo').textContent = `${mine.length} cards · ${pts} pts${sel.size ? ` · ${sel.size} selected` : ''}`;
+  $('handInfo').textContent = `${mine.length} cards · ${pts} pts`;
+  $('clearSel').classList.toggle('hidden', !sel.size);
   const playing = myTurn && v.phase === 'play';
   $('downBtn').classList.toggle('hidden', !!v.down[me]);
   $('downBtn').disabled = !playing;
   $('discardBtn').disabled = !(playing && sel.size === 1);
-  $('discardBtn').textContent = v.down[me] && playing && sel.size ? 'Discard (1 card)' : 'Discard';
-  if (v.down[me] && playing && sel.size) $('status').lastChild.textContent = sel.size === 1 ? 'Tap a group to put it down, or Discard' : 'Tap a group to put these down';
+}
+function fanHand() {
+  const hd = $('hand'), cards = hd.children, n = cards.length; if (!n) return;
+  const cw = cards[0].getBoundingClientRect().width || 46, W = hd.clientWidth - 8;
+  const step = n > 1 ? Math.min(cw + 4, (W - cw) / (n - 1)) : 0;
+  hd.style.setProperty('--ov', (step - cw) + 'px');
+}
+window.addEventListener('resize', () => { if (view && view.hands) { fanHand(); renderBubble(view); } });
+
+function renderBubble(v) {
+  document.querySelectorAll('.bubble').forEach(b => b.remove());
+  const f = (v.feed || []).slice(-1)[0];
+  if (!f || f.seat === v.me || v.phase === 'handOver' || v.phase === 'gameOver') return;
+  const seat = $('players').querySelector(`.seat[data-seat="${f.seat}"]`); if (!seat) return;
+  const b = h('div', { class: 'bubble' + (f.k === 'posso' ? ' posso' : '') },
+    h('span', { text: f.k === 'posso' ? 'POSSO!' : FEED_TXT[f.k](f, v) }),
+    (f.cards || []).slice(0, 5).map(c => cardEl(c, { size: 'mini' })), f.cards && f.cards.length > 5 ? h('span', { text: '…' }) : null);
+  document.body.append(b);
+  const r = seat.querySelector('.av').getBoundingClientRect(), bw = b.offsetWidth, vw = innerWidth;
+  const land = matchMedia('(min-width:900px) and (orientation:landscape)').matches;
+  let left = land ? r.right + 10 : r.left + r.width / 2 - bw / 2;
+  left = Math.max(6, Math.min(vw - bw - 6, left));
+  const rowB = $('players').getBoundingClientRect().bottom;
+  b.style.left = left + 'px'; b.style.top = (land ? r.top : rowB + 8) + 'px';
+  b.style.setProperty('--tail', (land ? 8 : (r.left + r.width / 2 - left)) + 'px');
 }
 
 const FEED_TXT = {
@@ -1340,29 +1423,37 @@ function exampleFor(p) {
   return e;
 }
 function renderTarget(v) {
-  const req = Posso.REQS[v.hand], me = v.me, mine = v.hands[me] || [];
+  const req = Posso.REQS[v.hand], me = v.me, mine = v.hands[me] || [], el = $('target');
+  el.className = 'tstrip';
+  if (v.down[me]) { el.classList.add('isdown'); el.replaceChildren(h('span', { class: 'tl', text: '✓ DOWN' }), h('span', { text: 'now get rid of the rest' }), h('span', { class: 'more', text: 'ⓘ' })); return; }
+  const prog = partProgress(mine, req), ready = prog.every(p => p.have >= p.n);
+  if (ready) el.classList.add('ready');
+  const parts = [];
+  req.parts.forEach((p, k) => {
+    const pr = prog[k], done = pr.have >= pr.n;
+    if (k) parts.push(h('span', { class: 'sep', text: '·' }));
+    parts.push(h('span', { class: 'tp' }, `${p.t === 'set' ? p.n + '-kind' : 'run ' + p.n + (req.allOut ? '+' : '')} `, done ? h('b', { text: '✓' }) : h('span', { text: `${Math.min(pr.have, pr.n)}/${pr.n}` })));
+  });
+  el.replaceChildren(h('span', { class: 'tl', text: ready ? 'GO DOWN!' : 'TARGET' }), ...parts, h('span', { class: 'more', text: 'ⓘ' }));
+}
+function openTarget() {
+  const v = view, req = Posso.REQS[v.hand], mine = v.hands[v.me] || [], prog = partProgress(mine, req);
   const runs = req.parts.filter(p => p.t === 'run').length;
-  const kids = [h('div', { class: 'lab' }, h('span', { text: v.down[me] ? '✓ YOU\'RE DOWN' : 'TARGET THIS HAND' }), h('span', { text: v.down[me] ? 'now get rid of the rest' : 'collect all of these' }))];
-  if (!v.down[me]) {
-    const prog = partProgress(mine, req);
-    if (prog.every(p => p.have >= p.n) && (!req.allOut || prog.reduce((x, p) => x + p.have, 0) <= mine.length)) kids[0].lastChild.textContent = '✓ got it? tap GO DOWN';
-    req.parts.forEach((p, k) => {
-      const pr = prog[k], done = pr.have >= pr.n;
-      kids.push(h('div', { class: 'tpart' + (done ? ' done' : '') },
-        h('div', { class: 'tline' }, h('span', { class: 'tn', text: p.t === 'set' ? `${p.n} of a kind` : `Run of ${p.n}${req.allOut ? '+' : ''}` }),
-          h('span', { class: 'pips' }, done ? h('b', { text: '✓ ' }) : null, `${Math.min(pr.have, pr.n)}/${pr.n}`)),
-        exampleFor(p)));
-    });
-    const notes = [];
-    if (runs > 1) notes.push('Each run a different suit.');
-    if (req.allOut) notes.push('Last hand: every card must go down at once. No discard.');
-    notes.push('2s and jokers fill gaps (up to half a group).');
-    kids.push(h('div', { class: 'note', text: notes.join(' ') }));
-  }
-  $('target').replaceChildren(...kids);
+  const notes = [];
+  if (runs > 1) notes.push('Each run must be a different suit.');
+  if (req.allOut) notes.push('Last hand: every card must go down at once, with no discard.');
+  notes.push('2s and jokers fill gaps, up to half of any group.');
+  notes.push('Once you go down, add spare cards to anyone\'s groups.');
+  openModal('target', h('h2', { text: `Hand ${v.round}: the target` }),
+    ...req.parts.map((p, k) => h('div', { class: 'slot' + (prog[k].have >= p.n ? ' ok' : '') },
+      h('div', { class: 'lbl' }, h('span', { text: `${k + 1}. ${p.t === 'set' ? p.n + ' of a kind (same number)' : 'run of ' + p.n + (req.allOut ? ' or more' : '') + ' (same suit, in a row)'}` }), h('span', { class: 'msg', text: `you have ${Math.min(prog[k].have, p.n)}/${p.n}` })),
+      exampleFor(p))),
+    ...notes.map(t => h('div', { text: '• ' + t })),
+    h('button', { class: 'primary', onclick: closeModal }, 'Got it'));
 }
 
 function renderFeed(v) {
+  if (!$('feed')) return;
   const items = (v.feed || []).slice(-2);
   $('feed').replaceChildren(...items.map((f, k) => h('div', { class: 'fi' + (k === items.length - 1 ? ' latest' : '') },
     avatar(f.seat, 20),
@@ -1580,8 +1671,8 @@ function openRules() {
 })();
 
 // ---------- wiring ----------
-$('sortSuit').onclick = () => { sortMode = 'suit'; store.set('posso-sort', sortMode); order = sortHand(view.hands[view.me]).map(c => c.id); renderGame(); };
-$('sortRank').onclick = () => { sortMode = 'rank'; store.set('posso-sort', sortMode); order = sortHand(view.hands[view.me]).map(c => c.id); renderGame(); };
+$('sortBtn').onclick = () => { sortMode = sortMode === 'suit' ? 'rank' : 'suit'; store.set('posso-sort', sortMode); order = sortHand(view.hands[view.me]).map(c => c.id); renderGame(); toast(sortMode === 'suit' ? 'Sorted by suit' : 'Sorted by number'); };
+$('target').onclick = openTarget;
 $('clearSel').onclick = () => { sel.clear(); renderGame(); };
 $('discardBtn').onclick = () => { const [id] = [...sel]; sel.clear(); send({ type: 'discard', id }); };
 $('downBtn').onclick = openGoDown;
@@ -1634,15 +1725,25 @@ function initHome() {
   if (standalone) return;
   const panel = $('installPanel'), txt = $('installTxt'), btn = $('installBtn');
   const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const nudge = (withBtn) => {
+    if (store.get('posso-nudged')) return; store.set('posso-nudged', true);
+    openModal('install', h('h2', { text: 'Install for a proper table' }),
+      h('div', { text: 'As an app, Posso goes full screen: no browser bars, a lot more room for your cards, and its own icon.' }),
+      withBtn ? null : h('div', null, h('div', { text: '1. Tap the Share button ⬆ in Safari' }), h('div', { text: '2. Choose "Add to Home Screen"' }), h('div', { text: '3. Open Posso from your home screen' })),
+      withBtn ? h('button', { class: 'gold', onclick: async () => { closeModal(); if (deferred) { deferred.prompt(); await deferred.userChoice; deferred = null; panel.classList.add('hidden'); } } }, 'Install Posso') : null,
+      h('button', { class: withBtn ? 'ghost' : 'primary', onclick: closeModal }, withBtn ? 'Maybe later' : 'Got it'));
+  };
   if (ios) {
     txt.textContent = 'Make it an app: tap the Share button (square with an arrow), then "Add to Home Screen".';
     panel.classList.remove('hidden');
+    setTimeout(() => nudge(false), 600);
   }
   let deferred = null;
   window.addEventListener('beforeinstallprompt', e => {
     e.preventDefault(); deferred = e;
     txt.textContent = 'Put Posso on your home screen, full screen like a proper app.';
     btn.classList.remove('hidden'); panel.classList.remove('hidden');
+    setTimeout(() => nudge(true), 600);
   });
   btn.onclick = async () => { if (!deferred) return; deferred.prompt(); await deferred.userChoice; deferred = null; panel.classList.add('hidden'); };
   window.addEventListener('appinstalled', () => panel.classList.add('hidden'));
