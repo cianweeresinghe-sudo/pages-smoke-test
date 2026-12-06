@@ -135,8 +135,8 @@ table.sc th:first-child,table.sc td:first-child{text-align:left}
 table.sc tr.tot td{border-top:4px solid var(--ink);color:var(--red)}
 .toast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translateX(-50%);background:var(--ink);color:var(--mus);padding:10px 14px;z-index:50;font-size:20px;max-width:90%;text-align:center;box-shadow:0 0 0 3px var(--mus)}
 .log{font-size:18px;color:#e8cfa4;padding:4px 14px;min-height:22px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:var(--esp)}
-.net{position:fixed;bottom:calc(4px + env(safe-area-inset-bottom));left:0;right:0;text-align:center;font-size:17px;color:#c9ae84;z-index:5;pointer-events:none}
-.net.ok.ingame{display:none}
+.net{position:fixed;bottom:calc(4px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);text-align:center;background:var(--esp2);padding:2px 8px;font-size:17px;color:#c9ae84;z-index:5;pointer-events:none}
+.net.ok.ingame,.net:empty{display:none}
 .net.ingame:not(.ok){top:calc(48px + env(safe-area-inset-top));bottom:auto;background:var(--red);color:#fff;padding:3px}
 .sheet button:not(.primary):not(.gold):not(.ghost){background:#ead9b8}
 .sheet button.ghost{background:var(--cream);color:var(--ink)}
@@ -151,6 +151,8 @@ table.sc tr.tot td{border-top:4px solid var(--ink);color:var(--red)}
 .rposso{display:inline-block;font:10px "Press Start 2P",monospace;background:var(--pink);color:#fff;padding:8px 10px;box-shadow:3px 3px 0 var(--ink)}
 .sign.hero{padding:6px 6px 12px}
 .sign.hero img{display:block;width:100%;height:auto;image-rendering:pixelated;box-shadow:0 0 0 3px var(--ink)}
+.timer{font:10px "Press Start 2P",monospace;color:var(--ink);background:var(--mus);padding:6px 5px;box-shadow:2px 2px 0 var(--ink)}
+.timer.low{background:var(--red);color:#fff;animation:blink .5s infinite steps(2)}
 .mute{position:fixed;bottom:calc(10px + env(safe-area-inset-bottom));right:8px;z-index:6;padding:8px;font-size:9px}
 </style>
 </head>
@@ -188,7 +190,7 @@ table.sc tr.tot td{border-top:4px solid var(--ink);color:var(--red)}
     <button class="ghost" id="shareBtn">Share invite link</button>
     <div class="panel"><div class="sub">At the table</div><div class="plist" id="lobPlayers"></div></div>
     <div class="panel" id="lobRules"></div>
-    <div id="lobMsg" class="sub" style="text-align:center"></div>
+    <div id="lobMsg" class="sub" style="text-align:center;background:var(--esp2);padding:8px;margin:4px;box-shadow:3px 3px 0 var(--ink)"></div>
     <button class="primary" id="startBtn">Deal</button>
     <button class="ghost" id="leaveBtn">Leave</button>
   </div>
@@ -199,6 +201,7 @@ table.sc tr.tot td{border-top:4px solid var(--ink);color:var(--red)}
   <div class="awning"></div>
   <div class="top">
     <div class="req" id="reqTxt"></div>
+    <span class="timer hidden" id="timer"></span>
     <button class="ghost" id="muteBtn2">♪</button>
     <button class="ghost" id="rulesBtn2">?</button>
     <button class="ghost" id="scoresBtn">Scores</button>
@@ -344,7 +347,7 @@ const Posso = (() => {
     return {
       v: 1, phase: 'lobby',
       players: [{ id: hostId, name: hostName }],
-      rules: { cutToLead: true, deadCard: false, noPossoDown: false, phantom2: true },
+      rules: { espresso: false, timer: false, cutToLead: true, deadCard: false, noPossoDown: false, phantom2: true },
       log: [], scores: [], history: [],
     };
   }
@@ -370,7 +373,8 @@ const Posso = (() => {
     } else s.seats = s.players.map(p => ({ ...p }));
     s.scores = s.seats.map(() => 0);
     s.history = [];
-    s.hand = 0;
+    s.plan = s.rules.espresso ? [1, 3, 5, 7, 10] : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+    s.round = 0; s.hand = 0; s.turnNo = 0;
     const real = realSeats(s);
     s.dealer = real[rnd(real.length)];
     log(s, `${nm(s, s.dealer)} won the cut and deals first`);
@@ -379,7 +383,8 @@ const Posso = (() => {
   }
 
   function deal(s, first) {
-    s.hand++;
+    s.round++;
+    s.hand = s.plan[s.round - 1];
     if (!first) s.dealer = nextReal(s, s.dealer);
     const req = REQS[s.hand], nReal = realSeats(s).length;
     const decks = s.seats.some(p => p.phantom) ? 2 : Math.max(2, nReal - 1);
@@ -412,10 +417,11 @@ const Posso = (() => {
     s.down = s.seats.map(() => false);
     s.melds = []; s.meldSeq = 0;
     s.turn = nextSeat(s, s.dealer);
+    s.turnNo++;
     s.phase = 'draw';
     s.posso = null; s.possoLock = false; s.deadPile = false;
     s.winner = null; s.lastScores = null;
-    log(s, `Hand ${s.hand}: ${req.cards} cards each. Need ${reqText(s.hand)}`);
+    log(s, `Hand ${s.round} of ${s.plan.length}: ${req.cards} cards each. Need ${reqText(s.hand)}`);
   }
 
   function stackDraw(s) {
@@ -433,13 +439,14 @@ const Posso = (() => {
     sc.forEach((v, i) => s.scores[i] += v);
     s.lastScores = sc;
     s.history.push(sc);
-    log(s, `🏁 ${nm(s, w)} went out and wins hand ${s.hand}`);
-    s.phase = s.hand >= 10 ? 'gameOver' : 'handOver';
+    log(s, `🏁 ${nm(s, w)} went out and wins hand ${s.round}`);
+    s.phase = s.round >= s.plan.length ? 'gameOver' : 'handOver';
     s.posso = null;
   }
 
   function finishTurn(s) {
     s.turn = nextSeat(s, s.turn);
+    s.turnNo++;
     s.phase = 'draw';
     s.possoLock = false; s.posso = null; s.deadPile = false;
   }
@@ -596,6 +603,21 @@ const Posso = (() => {
     return true;
   }
 
+  // turn timer ran out: do the least harmful thing for the idle player
+  function autoStep(s) {
+    if (s.phase !== 'draw' && s.phase !== 'play') return false;
+    const me = s.turn;
+    if (s.posso) return !act(s, me, { type: 'answer', yes: true });
+    if (s.phase === 'draw') return !act(s, me, { type: 'draw', from: 'stack' });
+    const h = s.hands[me];
+    const ld = s.lastDrawn && s.lastDrawn.seat === me && h.find(c => c.id === s.lastDrawn.id);
+    const pick = (ld && !isWild(ld) && ld) ||
+      [...h].sort((a, b) => isWild(a) - isWild(b) || points(b) - points(a))[0];
+    if (!pick) return false;
+    log(s, `⏰ ${nm(s, me)} ran out of time`);
+    return !act(s, me, { type: 'discard', id: pick.id });
+  }
+
   function viewFor(s, seat) {
     const v = { ...s };
     delete v.stack;
@@ -610,7 +632,7 @@ const Posso = (() => {
     return v;
   }
 
-  return { REQS, reqText, partName, isWild, points, cardTxt, SUIT_SYM, RANK_TXT, buildPart, addToMeld, newGame, canStart, start, act, phantomStep, viewFor, realSeats };
+  return { autoStep, REQS, reqText, partName, isWild, points, cardTxt, SUIT_SYM, RANK_TXT, buildPart, addToMeld, newGame, canStart, start, act, phantomStep, viewFor, realSeats };
 })();
 if (typeof module !== 'undefined') module.exports = Posso;
 
@@ -697,6 +719,7 @@ function cardEl(c, opts = {}) {
 
 // ---------- networking ----------
 const PREFIX = 'posso-cian-';
+const TURN_MS = 45000; let turnT = null, deadline = 0, deadlineFor = -1, timerBase = null;
 let peer = null, isHost = false, state = null, conns = {}, online = {}, hostConn = null, code = null, view = null, phantomT = null, rejoinT = null, myName = '';
 
 function newCode() { const A = 'ABCDEFGHJKMNPQRSTUVWXYZ'; let s = ''; for (let i = 0; i < 4; i++) s += A[Math.floor(Math.random() * A.length)]; return s; }
@@ -781,12 +804,19 @@ function hostApply(pid, a) {
 function broadcast() {
   if (!isHost || !state) return;
   hostSave();
+  // turn timer
+  clearTimeout(turnT);
+  if (state.rules && state.rules.timer && state.seats && (state.phase === 'draw' || state.phase === 'play') && !state.seats[state.turn].phantom) {
+    if (deadlineFor !== state.turnNo) { deadlineFor = state.turnNo; deadline = Date.now() + TURN_MS; }
+    turnT = setTimeout(() => { if (Posso.autoStep(state)) broadcast(); }, Math.max(0, deadline - Date.now()) + 50);
+  }
   const list = state.seats || state.players;
   list.forEach((p, i) => {
     if (p.phantom) return;
     const v = Posso.viewFor(state, i);
     v.online = list.map(q => q.phantom || q.id === myId || !!online[q.id]);
     v.code = code; v.hostId = myId;
+    v.timeLeft = state.rules && state.rules.timer && deadlineFor === state.turnNo ? Math.max(0, deadline - Date.now()) : null;
     if (p.id === myId) receiveView(v);
     else if (conns[p.id] && conns[p.id].open) { try { conns[p.id].send({ t: 'view', v }); } catch {} }
   });
@@ -865,13 +895,14 @@ function sortHand(cards) {
 
 function receiveView(v) {
   const prev = view; view = v;
+  timerBase = v.timeLeft != null ? { left: v.timeLeft, at: Date.now() } : null;
   if (v.phase === 'lobby') { show('lobby'); renderLobby(); return; }
   show('game');
   keepAwake();
   const mine = v.hands && v.hands[v.me] ? v.hands[v.me] : [];
   const ids = new Set(mine.map(c => c.id));
   // keep player's order, append new cards
-  if (!prev || prev.hand !== v.hand) order = sortHand(mine).map(c => c.id);
+  if (!prev || prev.round !== v.round || prev.hand !== v.hand) order = sortHand(mine).map(c => c.id);
   else { order = order.filter(id => ids.has(id)); mine.forEach(c => { if (!order.includes(c.id)) order.push(c.id); }); }
   sel.forEach(id => { if (!ids.has(id)) sel.delete(id); });
   const myTurn = v.turn === v.me && (v.phase === 'draw' || v.phase === 'play');
@@ -880,7 +911,7 @@ function receiveView(v) {
   if (prev && prev.phase !== v.phase && (v.phase === 'handOver' || v.phase === 'gameOver')) blip(SFX.out);
   lastTurnMine = myTurn;
   renderGame();
-  const key = v.phase + v.hand;
+  const key = v.phase + v.round;
   if ((v.phase === 'handOver' || v.phase === 'gameOver') && lastPhaseKey !== key) openHandOver();
   if (v.phase !== 'handOver' && v.phase !== 'gameOver' && modalKind === 'handover') closeModal();
   if (modalKind === 'posso' && !(v.posso && v.turn === v.me)) closeModal();
@@ -891,6 +922,8 @@ function receiveView(v) {
 
 // ---------- lobby ----------
 const RULE_INFO = {
+  espresso: ['Espresso: 5 hands', 'A shorter game: hands 1, 3, 5, 7 and 10 only (7, 9, 11, 13 and 16 cards). About 40 minutes.'],
+  timer: ['45-second turns', 'Keeps things moving. Run out of time and you auto-draw and discard.'],
   cutToLead: ['Cut-to-lead dealer bonus', "If the dealer's cut is exactly the number of cards needed, their score drops to match the leader's."],
   deadCard: ['Dead card after a Posso', 'After a Posso, the next player must draw from the stack.'],
   noPossoDown: ["No Posso once you're down", 'Once you have gone down, you cannot call Posso for the rest of the hand.'],
@@ -913,7 +946,7 @@ function renderLobby() {
 // ---------- game render ----------
 function renderGame() {
   const v = view, me = v.me, myTurn = v.turn === me;
-  $('reqTxt').replaceChildren(h('span', { text: `Hand ${v.hand}/10 · ` }), h('b', { text: Posso.reqText(v.hand) }));
+  $('reqTxt').replaceChildren(h('span', { text: `Hand ${v.round}/${v.plan.length} · ` }), h('b', { text: Posso.reqText(v.hand) }));
   // players
   $('players').replaceChildren(...v.seats.map((p, i) => h('div', { class: 'pchip' + (v.turn === i && (v.phase === 'draw' || v.phase === 'play') ? ' turn' : '') + (v.online && !v.online[i] ? ' off' : '') },
     h('div', { class: 'n', text: (i === v.dealer ? '🃏 ' : '') + p.name + (i === me ? ' (you)' : '') }),
@@ -972,6 +1005,15 @@ function renderGame() {
   if (v.down[me] && playing && sel.size) $('status').textContent = sel.size === 1 ? 'Tap a group to put it down, or Discard' : 'Tap a group to put these down';
 }
 
+function tickTimer() {
+  const el = $('timer');
+  if (!timerBase || !view || (view.phase !== 'draw' && view.phase !== 'play')) { el.classList.add('hidden'); return; }
+  const s = Math.max(0, Math.ceil((timerBase.left - (Date.now() - timerBase.at)) / 1000));
+  el.textContent = s + 's'; el.classList.remove('hidden');
+  el.classList.toggle('low', s <= 10 && view.turn === view.me);
+}
+setInterval(tickTimer, 250);
+
 // ---------- modals ----------
 let modalKind = null;
 function openModal(kind, ...kids) {
@@ -994,7 +1036,7 @@ function scoreTable(v) {
   const real = v.seats.map((p, i) => i).filter(i => !v.seats[i].phantom);
   return h('table', { class: 'sc' },
     h('tr', null, h('th', { text: 'Hand' }), real.map(i => h('th', { text: v.seats[i].name }))),
-    v.history.map((row, k) => h('tr', null, h('td', { text: String(k + 1) }), real.map(i => h('td', { text: row[i] === 0 ? '–' : String(row[i]) })))),
+    v.history.map((row, k) => h('tr', null, h('td', { text: `${k + 1} (${Posso.REQS[v.plan[k]].cards})` }), real.map(i => h('td', { text: row[i] === 0 ? '–' : String(row[i]) })))),
     h('tr', { class: 'tot' }, h('td', { text: 'Total' }), real.map(i => h('td', { text: v.scores[i] + (v.scores[i] > 500 ? ' 🚽' : '') }))));
 }
 function openScores() {
@@ -1004,7 +1046,7 @@ function openScores() {
 function openHandOver() {
   const v = view, host = v.hostId === myId, over = v.phase === 'gameOver';
   const real = v.seats.map((p, i) => i).filter(i => !v.seats[i].phantom);
-  const kids = [h('h2', { text: over ? 'Game over' : `${v.seats[v.winner].name} wins hand ${v.hand}` })];
+  const kids = [h('h2', { text: over ? 'Game over' : `${v.seats[v.winner].name} wins hand ${v.round}` })];
   if (over) {
     const rank = [...real].sort((a, b) => v.scores[a] - v.scores[b]);
     kids.push(h('div', { style: 'font-size:18px', text: `🏆 ${v.seats[rank[0]].name} wins with ${v.scores[rank[0]]}` }));
@@ -1016,7 +1058,7 @@ function openHandOver() {
   });
   kids.push(scoreTable(v));
   if (host) kids.push(over ? h('button', { class: 'primary', onclick: () => { closeModal(); send({ type: 'restart' }); } }, 'New game, same table')
-    : h('button', { class: 'primary', onclick: () => { closeModal(); send({ type: 'nextHand' }); } }, `Deal hand ${v.hand + 1}`));
+    : h('button', { class: 'primary', onclick: () => { closeModal(); send({ type: 'nextHand' }); } }, `Deal hand ${v.round + 1} of ${v.plan.length}`));
   else kids.push(h('div', { class: 'sub', style: 'color:#6b6157;text-align:center', text: over ? 'Waiting for the host…' : 'Waiting for the host to deal…' }));
   kids.push(h('button', { class: 'ghost', style: 'color:var(--ink);border-color:#c9bda9', onclick: closeModal }, 'Look at the table'));
   openModal('handover', ...kids);
@@ -1055,7 +1097,7 @@ function suggest(hand, req) {
 }
 function openGoDown() {
   const v = view, req = Posso.REQS[v.hand];
-  if (!goDownDraft || goDownDraft.hand !== v.hand) goDownDraft = { hand: v.hand, groups: req.parts.map(() => []) };
+  if (!goDownDraft || goDownDraft.hand !== v.hand || goDownDraft.round !== v.round) goDownDraft = { hand: v.hand, round: v.round, groups: req.parts.map(() => []) };
   const mine = v.hands[v.me]; const byId = {}; mine.forEach(c => byId[c.id] = c);
   goDownDraft.groups = goDownDraft.groups.map(g => g.filter(id => byId[id]));
   let dsel = new Set([...sel].filter(id => byId[id] && !goDownDraft.groups.flat().includes(id)));
@@ -1109,7 +1151,7 @@ function openRules() {
     h('h3', { text: 'House rules' }), h('div', { text: 'Set in the lobby. Cut-to-lead: a perfect cut drops the dealer to the leader\'s score. Dead card: after a Posso the next player must take from the stack. No Posso once you\'re down.' }));
   const moreBtn = h('button', { onclick: () => { more.classList.toggle('hidden'); moreBtn.textContent = more.classList.contains('hidden') ? 'The fine print' : 'Hide fine print'; } }, 'The fine print');
   openModal('rules', h('h2', { text: 'How to play' }),
-    step(1, 'Lowest score wins', 'Ten hands. You get 7 cards in the first, then one more each hand. Cards left in your hand count against you.'),
+    step(1, 'Lowest score wins', 'Ten hands (five in Espresso mode). You start with 7 cards and get more each hand. Cards left in your hand count against you.'),
     step(2, 'Take a card', 'On your turn, tap the stack (mystery card) or the top of the pile.', h('div', { class: 'rcards' }, h('div', { class: 'back', style: 'width:30px;height:42px;margin:2px' }), cardEl(C(9, 'H'), { size: 'mini' }))),
     step(3, 'Make the target', 'Collect the groups shown at the top of the screen. A set is the same number. A run is one suit in a row. ' + target,
       h('div', null, cards([[9, 'H'], [9, 'S'], [9, 'C']]), cards([[5, 'D'], [6, 'D'], [7, 'D'], [8, 'D']]))),
@@ -1199,7 +1241,7 @@ const g0 = store.get('posso-guest'), q0 = new URLSearchParams(location.search).g
 if (g0 && g0.name && (!q0 || q0.toUpperCase() === g0.code)) guestJoin(g0.code, g0.name);
 
 // test hook
-window.__posso = { receiveView, get view() { return view; }, hostApply: (a) => hostApply(myId, a), get state() { return state; }, setState: s => { state = s; isHost = true; broadcast(); }, myId };
+window.__posso = { expire: () => { deadline = Date.now(); broadcast(); }, receiveView, get view() { return view; }, hostApply: (a) => hostApply(myId, a), get state() { return state; }, setState: s => { state = s; isHost = true; broadcast(); }, myId };
 })();
 </script>
 </body>
