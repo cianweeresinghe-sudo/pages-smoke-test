@@ -170,6 +170,17 @@ table.sc tr.tot td{border-top:4px solid var(--ink);color:var(--red)}
 .fi.latest{opacity:1}
 .fi .cs{display:flex;gap:1px}
 .fi .c.mini{width:22px;height:31px;margin:1px}.fi .c.mini .r{font-size:7px;top:2px;left:2px}.fi .c.mini .s{width:10px;height:10px;bottom:2px;right:2px}.fi .c.mini.jk .r{font-size:3px}
+.target{background:var(--cream);color:var(--ink);padding:6px 8px 7px;border-bottom:4px solid var(--ink);display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.target .lab{font:8px "Press Start 2P",monospace;color:var(--red);width:100%;display:flex;justify-content:space-between}
+.target .lab span:last-child{color:#6b5034}
+.tpart{display:flex;flex-direction:column;gap:2px;padding:4px 7px;background:#fff8e8;box-shadow:0 0 0 2px var(--ink),3px 3px 0 0 var(--ink);flex:1 1 auto;min-width:96px}
+.tpart.done{background:#eaf7d8;box-shadow:0 0 0 2px #3a7a2a,3px 3px 0 0 #3a7a2a}
+.tpart .tn{font:8px/1.3 "Press Start 2P",monospace}
+.tpart .ex{font-size:20px;line-height:1;letter-spacing:1px;white-space:nowrap}
+.tpart .ex .rd{color:var(--red)}
+.tpart .pips{font-size:15px;color:#6b5034}
+.tpart .pips b{color:var(--red);font-weight:400}
+.target .note{width:100%;font-size:17px;color:#6b5034}
 .mute{position:fixed;bottom:calc(10px + env(safe-area-inset-bottom));right:8px;z-index:6;padding:8px;font-size:9px}
 </style>
 </head>
@@ -224,6 +235,7 @@ table.sc tr.tot td{border-top:4px solid var(--ink);color:var(--red)}
     <button class="ghost" id="rulesBtn2">?</button>
     <button class="ghost" id="scoresBtn">Scores</button>
   </div>
+  <div class="target" id="target"></div>
   <div class="players" id="players"></div>
   <div class="status" id="status"></div>
   <div class="feed" id="feed"></div>
@@ -1200,7 +1212,8 @@ function renderLobby() {
 // ---------- game render ----------
 function renderGame() {
   const v = view, me = v.me, myTurn = v.turn === me;
-  $('reqTxt').replaceChildren(h('span', { text: `Hand ${v.round}/${v.plan.length} · ` }), h('b', { text: Posso.reqText(v.hand) }));
+  $('reqTxt').replaceChildren(h('span', { text: `Hand ${v.round} of ${v.plan.length}` }), h('b', { text: `  ·  ${Posso.REQS[v.hand].cards} cards` }));
+  renderTarget(v);
   // players
   $('players').replaceChildren(...v.seats.map((p, i) => h('div', { class: 'pchip' + (v.turn === i && (v.phase === 'draw' || v.phase === 'play') ? ' turn' : '') + (v.online && !v.online[i] ? ' off' : '') },
     avatar(i, 26), h('div', null,
@@ -1268,6 +1281,64 @@ const FEED_TXT = {
   posso: () => 'shouted POSSO for', yes: (f, v) => `said yes: ${f.to === v.me ? 'you get' : v.seats[f.to].name + ' gets'}`,
   no: () => 'said no and took', out: () => 'went out! 🏁',
 };
+// how much of each part of the target this hand already covers (rough, greedy)
+function partProgress(hand, req) {
+  const used = new Set(), out = []; let wilds = hand.filter(Posso.isWild).length; const runSuits = new Set();
+  for (const p of req.parts) {
+    const nat = hand.filter(c => !Posso.isWild(c) && !used.has(c.id));
+    let best = [];
+    if (p.t === 'set') {
+      const by = {}; nat.forEach(c => (by[c.r] = by[c.r] || []).push(c));
+      for (const k in by) if (by[k].length > best.length) best = by[k];
+      best = best.slice(0, p.n);
+    } else {
+      let bs = null;
+      for (const s of ['S', 'H', 'D', 'C']) { if (runSuits.has(s)) continue;
+        for (let st = 3; st + p.n - 1 <= 14; st++) { const g = []; for (let x = st; x < st + p.n; x++) { const c = nat.find(c => c.s === s && c.r === x); if (c) g.push(c); } if (g.length > best.length) { best = g; bs = s; } } }
+      if (bs) runSuits.add(bs);
+    }
+    best.forEach(c => used.add(c.id));
+    const w = best.length ? Math.min(wilds, p.n - best.length, Math.floor(p.n / 2)) : 0;
+    wilds -= w;
+    out.push({ have: best.length + w, n: p.n });
+  }
+  return out;
+}
+function exampleFor(p) {
+  const e = h('span', { class: 'ex' }, h('span', { style: 'font-size:15px;color:#6b5034', text: 'e.g. ' }));
+  if (p.t === 'set') {
+    const suits = ['♠', '♥', '♣', '♦'];
+    for (let i = 0; i < p.n; i++) e.append(h('span', { class: suits[i % 4] === '♥' || suits[i % 4] === '♦' ? 'rd' : '', text: '7' + suits[i % 4] }), ' ');
+  } else {
+    const show = Math.min(p.n, 5);
+    for (let i = 0; i < show; i++) e.append(h('span', { class: 'rd', text: (4 + i) + '♥' }), ' ');
+    if (p.n > show) e.append(h('span', { text: '…' + (3 + p.n) + '♥' }));
+  }
+  return e;
+}
+function renderTarget(v) {
+  const req = Posso.REQS[v.hand], me = v.me, mine = v.hands[me] || [];
+  const runs = req.parts.filter(p => p.t === 'run').length;
+  const kids = [h('div', { class: 'lab' }, h('span', { text: v.down[me] ? '✓ YOU\'RE DOWN' : 'TARGET THIS HAND' }), h('span', { text: v.down[me] ? 'now get rid of the rest' : 'collect all of these' }))];
+  if (!v.down[me]) {
+    const prog = partProgress(mine, req);
+    if (prog.every(p => p.have >= p.n) && (!req.allOut || prog.reduce((x, p) => x + p.have, 0) <= mine.length)) kids[0].lastChild.textContent = '✓ got it? tap GO DOWN';
+    req.parts.forEach((p, k) => {
+      const pr = prog[k], done = pr.have >= pr.n;
+      kids.push(h('div', { class: 'tpart' + (done ? ' done' : '') },
+        h('span', { class: 'tn', text: p.t === 'set' ? `${p.n} of a kind` : `Run of ${p.n}${req.allOut ? '+' : ''}` }),
+        exampleFor(p),
+        h('span', { class: 'pips' }, done ? h('b', { text: '✓ ' }) : null, `you have ${Math.min(pr.have, pr.n)}/${pr.n}`)));
+    });
+    const notes = [];
+    if (runs > 1) notes.push('Each run a different suit.');
+    if (req.allOut) notes.push('Last hand: every card must go down at once. No discard.');
+    notes.push('2s and jokers fill gaps (up to half a group).');
+    kids.push(h('div', { class: 'note', text: notes.join(' ') }));
+  }
+  $('target').replaceChildren(...kids);
+}
+
 function renderFeed(v) {
   const items = (v.feed || []).slice(-3);
   $('feed').replaceChildren(...items.map((f, k) => h('div', { class: 'fi' + (k === items.length - 1 ? ' latest' : '') },
