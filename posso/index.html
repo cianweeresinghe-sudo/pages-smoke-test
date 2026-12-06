@@ -269,6 +269,13 @@ table.sc tr.tot td{border-top:4px solid var(--ink);color:var(--red)}
 #hint b{color:#fff;font-weight:400;background:var(--red);padding:0 4px}
 #pile.dropping .c,#pile.dropping .back{outline:4px solid var(--pink);outline-offset:3px}
 #pileN.dropme{color:var(--pink)!important}
+#hint b.gk{background:var(--pist);color:var(--ink)}
+.meld.fitok{outline:3px solid var(--pist)!important;background:rgba(140,198,63,.28)!important;align-items:center}
+.meld.dim{opacity:.45}
+.meld.canfit{outline:3px dashed rgba(140,198,63,.8)}
+.addhere{font:7px "Press Start 2P",monospace;color:var(--ink);background:var(--pist);padding:4px 5px;margin-left:4px}
+.hand .c.fits::before{content:"FITS";position:absolute;top:-11px;left:50%;transform:translateX(-50%);font:6px "Press Start 2P",monospace;background:var(--pist);color:var(--ink);padding:2px 3px;z-index:2;white-space:nowrap}
+.hand .c.fits{box-shadow:0 -3px 0 0 var(--pist),0 3px 0 0 var(--pist),-3px 0 0 0 var(--pist),3px 0 0 0 var(--pist),5px 6px 0 0 rgba(0,0,0,.35)}
 #hint b.gd{background:var(--mus);color:var(--ink)}
 .actions button.soft{background:var(--esp);color:#bfa27a}
 #discardBtn.soft:not(:disabled){color:#ff8a9a;box-shadow:0 -3px 0 0 var(--red),0 3px 0 0 var(--red),-3px 0 0 0 var(--red),3px 0 0 0 var(--red)}
@@ -1253,6 +1260,7 @@ let wakeLock = null;
 async function keepAwake() { try { if ('wakeLock' in navigator && !wakeLock) { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => wakeLock = null); } } catch {} }
 
 // ---------- local UI state ----------
+let wasDown = { key: '', d: false };
 let order = [], sel = new Set(), sortMode = store.get('posso-sort', 'suit'), lastPhaseKey = '', lastTurnMine = false, goDownDraft = null;
 const SUIT_ORD = { S: 0, H: 1, C: 2, D: 3, J: 4 };
 function sortHand(cards) {
@@ -1275,6 +1283,9 @@ function receiveView(v) {
   else { order = order.filter(id => ids.has(id)); mine.forEach(c => { if (!order.includes(c.id)) order.push(c.id); }); }
   sel.forEach(id => { if (!ids.has(id)) sel.delete(id); });
   const myTurn = v.turn === v.me && (v.phase === 'draw' || v.phase === 'play');
+  const downNow = !!(v.down && v.down[v.me]), dk = v.round + ':' + v.hand;
+  if (downNow && wasDown.key === dk && !wasDown.d && !store.get('posso-dump-help')) { store.set('posso-dump-help', true); setTimeout(openDumpHelp, 400); }
+  wasDown = { key: dk, d: downNow };
   if (myTurn && !lastTurnMine) { blip(SFX.turn); if (navigator.vibrate) navigator.vibrate(60); }
   if (v.posso && (!prev || !prev.posso)) blip(SFX.posso);
   if (prev && prev.phase !== v.phase && (v.phase === 'handOver' || v.phase === 'gameOver')) blip(SFX.out);
@@ -1314,6 +1325,20 @@ function renderLobby() {
 }
 
 // ---------- game render ----------
+// which of my cards fit which groups on the table
+function fitsChain(m, cards) {
+  let mm = m; const left = [...cards].sort((a, b) => Posso.isWild(a) - Posso.isWild(b));
+  let progress = true;
+  while (left.length && progress) { progress = false; for (let k = 0; k < left.length; k++) { const r = Posso.addToMeld(mm, left[k]); if (r.meld) { mm = r.meld; left.splice(k, 1); progress = true; break; } } }
+  return !left.length;
+}
+function fitInfo(v) {
+  const me = v.me, mine = v.hands[me] || [];
+  const live = v.turn === me && v.phase === 'play' && v.down[me];
+  const fitCards = new Set(), byMeld = {};
+  if (live) for (const c of mine) for (const m of v.melds) if (Posso.addToMeld(m, c).meld) { fitCards.add(c.id); (byMeld[m.id] = byMeld[m.id] || []).push(c.id); }
+  return { live, fitCards, byMeld };
+}
 function targetReady(v) {
   const req = Posso.REQS[v.hand], mine = v.hands[v.me] || [], prog = partProgress(mine, req);
   return prog.every(p => p.have >= p.n) && (!req.allOut || !!findAllOut(mine, req));
@@ -1328,7 +1353,17 @@ function gameHint(v) {
   }
   if (v.phase === 'play') {
     if (!myTurn) return [`${tn} is playing…`, false];
-    if (v.down[me]) return [sel.size ? (sel.size === 1 ? '▶ Tap a group to add it, or <b>DISCARD</b> it' : '▶ Tap a group to add these') : '▶ Add spare cards to groups, then pick one to <b>DISCARD</b>', true];
+    if (v.down[me]) {
+      const fi = fitInfo(v), n = fi.fitCards.size;
+      if (sel.size) {
+        const cards = (v.hands[me] || []).filter(c => sel.has(c.id));
+        const ok = v.melds.filter(m => fitsChain(m, cards)).length;
+        if (ok) return [`▶ Tap a <b class="gk">green</b> group to add ${sel.size === 1 ? 'it' : 'them'}${sel.size === 1 ? ', or <b>DISCARD</b> it' : ''}`, true];
+        return [sel.size === 1 ? '▶ That card doesn\'t fit any group. <b>DISCARD</b> it, or pick another' : '▶ Those don\'t fit one group together. Try one at a time', true];
+      }
+      if (n) return [`▶ ${n} of your cards fit groups on the table (marked <b class="gk">FITS</b>). Tap one, then tap the green group. Then <b>DISCARD</b>`, true];
+      return ['▶ Nothing fits the table yet. Pick a card to <b>DISCARD</b> to end your turn', true];
+    }
     if (targetReady(v)) return ['▶ You can <b class="gd">GO DOWN</b> now! Or pick a card to <b>DISCARD</b>', true];
     if (Posso.REQS[v.hand].allOut) return ['▶ Not ready yet: tap a card, then <b>DISCARD</b> to end your turn', true];
     return [sel.size === 1 ? '▶ Now tap <b>DISCARD</b> or the pile to end your turn' : '▶ Not ready to go down: drag a card you don\'t need onto the pile, or tap it then <b>DISCARD</b>', true];
@@ -1354,9 +1389,14 @@ function renderGame() {
   const tbl = $('table'); tbl.replaceChildren();
   const canPut = myTurn && v.phase === 'play' && v.down[me] && sel.size > 0;
   if (!v.melds.length) tbl.append(h('div', { class: 'empty', text: 'Nobody has gone down yet' }));
-  v.seats.forEach((p, i) => v.melds.filter(m => m.owner === i).forEach(m => tbl.append(h('div', { class: 'mrow' }, avatar(i, 18),
-    h('div', { class: 'meld' + (canPut ? ' target' : ''), onclick: canPut ? () => { send({ type: 'putDown', meld: m.id, ids: [...sel] }); sel.clear(); } : null },
-      m.cards.map(c => cardEl(c, { size: 'mini' })))))));
+  const fi = fitInfo(v), selCards = (v.hands[me] || []).filter(c => sel.has(c.id));
+  v.seats.forEach((p, i) => v.melds.filter(m => m.owner === i).forEach(m => {
+    const ok = canPut && fitsChain(m, selCards);
+    const cls = 'meld' + (ok ? ' target fitok' : canPut ? ' dim' : (fi.live && fi.byMeld[m.id] ? ' canfit' : ''));
+    tbl.append(h('div', { class: 'mrow' }, avatar(i, 18),
+    h('div', { class: cls, onclick: canPut ? () => { if (!ok) { toast(selCards.length === 1 ? `${Posso.cardTxt(selCards[0])} doesn't fit that group` : "Those don't all fit that group"); return; } send({ type: 'putDown', meld: m.id, ids: [...sel] }); sel.clear(); } : null },
+      m.cards.map(c => cardEl(c, { size: 'mini' })), ok ? h('span', { class: 'addhere', text: '+ add here' }) : null)));
+  }));
   // stack & pile
   const canDraw = myTurn && v.phase === 'draw' && !v.posso;
   $('stackCt').textContent = v.stackCount;
@@ -1380,7 +1420,7 @@ function renderGame() {
   const byId = {}; mine.forEach(c => byId[c.id] = c);
   const drawn = v.lastDrawn && v.lastDrawn.seat === me ? v.lastDrawn.id : null;
   const hd = $('hand');
-  hd.replaceChildren(...order.filter(id => byId[id]).map(id => { const el = cardEl(byId[id], { sel: sel.has(id), isNew: id === drawn && myTurn }); el.dataset.id = id; el.classList.add('tap'); return el; }));
+  hd.replaceChildren(...order.filter(id => byId[id]).map(id => { const el = cardEl(byId[id], { sel: sel.has(id), isNew: id === drawn && myTurn }); el.dataset.id = id; el.classList.add('tap'); if (fi.fitCards.has(id)) el.classList.add('fits'); return el; }));
   fanHand();
   const pts = mine.reduce((a, c) => a + Posso.points(c), 0);
   $('handInfo').textContent = `${mine.length} cards · ${pts} pts`;
@@ -1497,6 +1537,17 @@ function renderTarget(v) {
     parts.push(h('span', { class: 'tp' }, `${p.t === 'set' ? p.n + '-kind' : 'run ' + p.n + (req.allOut ? '+' : '')} `, done ? h('b', { text: '✓' }) : h('span', { text: `${Math.min(pr.have, pr.n)}/${pr.n}` })));
   });
   el.replaceChildren(h('span', { class: 'tl', text: ready ? 'GO DOWN!' : 'TARGET' }), ...parts, h('span', { class: 'more', text: 'ⓘ' }));
+}
+function openDumpHelp() {
+  const C = (r, s) => ({ id: 'dh' + r + s + Math.random(), r, s });
+  const row = (...cs) => h('div', { class: 'row', style: 'gap:2px;flex-wrap:wrap' }, cs.map(([r, s]) => cardEl(C(r, s), { size: 'mini' })));
+  openModal('dumphelp', h('h2', { text: "You're down! Now dump your cards" }),
+    h('div', { text: 'Every card you get rid of is a card that won\'t score against you. You can add to ANY group on the table, not just yours.' }),
+    h('div', { class: 'rtitle', text: 'A set takes the same number' }), h('div', { class: 'row', style: 'gap:8px' }, row([9, 'H'], [9, 'S'], [9, 'C']), h('b', { text: '+' }), row([9, 'D'])),
+    h('div', { class: 'rtitle', text: 'A run takes the next card at either end' }), h('div', { class: 'row', style: 'gap:8px;flex-wrap:wrap' }, row([4, 'S']), h('b', { text: '+' }), row([5, 'S'], [6, 'S'], [7, 'S']), h('b', { text: '+' }), row([8, 'S'])),
+    h('div', { class: 'rtitle', text: '2s and jokers go anywhere' }),
+    h('div', { text: 'Cards that fit are marked FITS in your hand. Tap one, then tap the green group. Finish your turn by discarding one, unless your last card went on a group: then you\'ve won the hand.' }),
+    h('button', { class: 'primary', onclick: closeModal }, 'Got it'));
 }
 function openTarget() {
   const v = view, req = Posso.REQS[v.hand], mine = v.hands[v.me] || [], prog = partProgress(mine, req);
