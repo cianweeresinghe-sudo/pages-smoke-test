@@ -56,7 +56,9 @@ label.tog input{width:22px;height:22px;margin-top:2px;accent-color:var(--red);bo
 .steam{animation:steam 1.2s infinite steps(2)}
 @keyframes steam{50%{transform:translateY(-3px)}}
 /* game */
-#game{height:100%;display:flex;flex-direction:column}
+#game{height:100%;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+#game>*{flex-shrink:0}
+#game>.table{flex:1 1 auto;min-height:56px}
 .top{display:flex;align-items:center;gap:6px;padding:6px 8px;background:var(--esp2);border-bottom:4px solid var(--ink)}
 .top .req{flex:1;font-size:19px;line-height:1}
 .top .req b{color:var(--mus);font-weight:400}
@@ -87,8 +89,9 @@ label.tog input{width:22px;height:22px;margin-top:2px;accent-color:var(--red);bo
 .handbar{display:flex;gap:4px;align-items:center;margin-bottom:4px;font-size:18px;color:#e8cfa4}
 .handbar .sp{flex:1}
 .handbar button{padding:6px 7px;font-size:7px}
-.hand{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;max-height:42vh;overflow-y:auto;padding:12px 4px 4px}
+.hand{display:flex;flex-wrap:wrap;gap:3px;justify-content:center;max-height:30vh;overflow-y:auto;padding:12px 4px 4px}
 .actions{display:flex;gap:10px;margin-top:6px}
+.hand.many .c{width:34px;height:48px;margin:2px}.hand.many .c .r{font-size:10px;top:4px;left:4px}.hand.many .c .s{width:15px;height:15px;bottom:4px;right:4px}.hand.many .c.jk .r{font-size:5px}
 .actions button{flex:1}
 /* cards */
 .c{width:44px;height:62px;background:var(--card);color:var(--ink);position:relative;flex:0 0 auto;user-select:none;margin:3px;
@@ -165,22 +168,35 @@ table.sc tr.tot td{border-top:4px solid var(--ink);color:var(--red)}
 .pchip .arrow{font:8px "Press Start 2P",monospace}
 .status{display:flex;gap:10px;align-items:center;justify-content:center;text-align:left}
 .status.them{background:var(--teal);color:var(--ink)}
-.feed{background:var(--esp);padding:4px 10px 6px;display:flex;flex-direction:column;gap:3px;min-height:44px}
-.fi{display:flex;gap:7px;align-items:center;font-size:19px;line-height:1;opacity:.55}
+.feed{background:var(--esp);padding:3px 10px 4px;display:flex;flex-direction:column;gap:2px;min-height:0}
+.fi{display:flex;gap:6px;align-items:center;font-size:17px;line-height:1;opacity:.55;white-space:nowrap;overflow:hidden}
 .fi.latest{opacity:1}
 .fi .cs{display:flex;gap:1px}
 .fi .c.mini{width:22px;height:31px;margin:1px}.fi .c.mini .r{font-size:7px;top:2px;left:2px}.fi .c.mini .s{width:10px;height:10px;bottom:2px;right:2px}.fi .c.mini.jk .r{font-size:3px}
-.target{background:var(--cream);color:var(--ink);padding:6px 8px 7px;border-bottom:4px solid var(--ink);display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-.target .lab{font:8px "Press Start 2P",monospace;color:var(--red);width:100%;display:flex;justify-content:space-between}
+.target{background:var(--cream);color:var(--ink);padding:4px 8px 5px;border-bottom:4px solid var(--ink);display:flex;flex-wrap:wrap;column-gap:7px;gap:6px;align-items:center}
+.target .lab{font:7px "Press Start 2P",monospace;color:var(--red);width:100%;display:flex;justify-content:space-between}
 .target .lab span:last-child{color:#6b5034}
-.tpart{display:flex;flex-direction:column;gap:2px;padding:4px 7px;background:#fff8e8;box-shadow:0 0 0 2px var(--ink),3px 3px 0 0 var(--ink);flex:1 1 auto;min-width:96px}
+.tline{display:flex;justify-content:space-between;align-items:baseline;gap:6px}
+.tpart{display:flex;flex-direction:column;gap:1px;padding:3px 5px;flex:1 1 0!important;min-width:0!important;overflow:hidden;background:#fff8e8;box-shadow:0 0 0 2px var(--ink),3px 3px 0 0 var(--ink);flex:1 1 auto;min-width:96px}
 .tpart.done{background:#eaf7d8;box-shadow:0 0 0 2px #3a7a2a,3px 3px 0 0 #3a7a2a}
-.tpart .tn{font:8px/1.3 "Press Start 2P",monospace}
-.tpart .ex{font-size:20px;line-height:1;letter-spacing:1px;white-space:nowrap}
+.tpart .tn{white-space:nowrap;font:7px/1.3 "Press Start 2P",monospace}
+.tpart .ex{font-size:16px;line-height:1;letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tpart .ex .rd{color:var(--red)}
 .tpart .pips{font-size:15px;color:#6b5034}
 .tpart .pips b{color:var(--red);font-weight:400}
-.target .note{width:100%;font-size:17px;color:#6b5034}
+.target .note{width:100%;font-size:15px;color:#6b5034;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-height:820px){
+ .top{padding:3px 8px}.top button{padding:6px}
+ .players{padding:4px 8px}.pchip{padding:3px 5px}
+ .status{padding:5px 8px;font-size:18px;margin-top:2px}.status .av{width:20px!important;height:20px!important}
+ .deckrow{padding:4px 10px}
+ .back{width:44px;height:62px;font-size:9px}.c.big{width:44px;height:62px}.c.big .r{font-size:13px;top:5px;left:5px}.c.big .s{width:21px;height:21px;bottom:5px;right:5px}
+ .posso{padding:10px;font-size:10px}
+ .c{width:40px;height:56px}.c .r{font-size:12px}.c .s{width:18px;height:18px;bottom:4px;right:4px}
+ .handwrap{padding:4px 6px 6px}.handbar{margin-bottom:0}.actions{margin-top:4px}.actions button{padding:9px}
+ .awning{height:8px}
+}
+@media (max-height:620px){ .target .note,.fi:not(.latest){display:none} .pchip .n+div+div{display:none} }
 .mute{position:fixed;bottom:calc(10px + env(safe-area-inset-bottom));right:8px;z-index:6;padding:8px;font-size:9px}
 </style>
 </head>
@@ -1264,6 +1280,7 @@ function renderGame() {
   const mine = v.hands[me] || [];
   const byId = {}; mine.forEach(c => byId[c.id] = c);
   const drawn = v.lastDrawn && v.lastDrawn.seat === me ? v.lastDrawn.id : null;
+  $('hand').classList.toggle('many', mine.length > 11);
   $('hand').replaceChildren(...order.filter(id => byId[id]).map(id => cardEl(byId[id], { sel: sel.has(id), isNew: id === drawn && myTurn, onclick: () => { sel.has(id) ? sel.delete(id) : sel.add(id); renderGame(); } })));
   const pts = mine.reduce((a, c) => a + Posso.points(c), 0);
   $('handInfo').textContent = `${mine.length} cards · ${pts} pts${sel.size ? ` · ${sel.size} selected` : ''}`;
@@ -1308,11 +1325,9 @@ function exampleFor(p) {
   const e = h('span', { class: 'ex' }, h('span', { style: 'font-size:15px;color:#6b5034', text: 'e.g. ' }));
   if (p.t === 'set') {
     const suits = ['♠', '♥', '♣', '♦'];
-    for (let i = 0; i < p.n; i++) e.append(h('span', { class: suits[i % 4] === '♥' || suits[i % 4] === '♦' ? 'rd' : '', text: '7' + suits[i % 4] }), ' ');
+    for (let i = 0; i < p.n; i++) e.append(h('span', { class: suits[i % 4] === '♥' || suits[i % 4] === '♦' ? 'rd' : '', text: '7' + suits[i % 4] }));
   } else {
-    const show = Math.min(p.n, 5);
-    for (let i = 0; i < show; i++) e.append(h('span', { class: 'rd', text: (4 + i) + '♥' }), ' ');
-    if (p.n > show) e.append(h('span', { text: '…' + (3 + p.n) + '♥' }));
+    e.append(h('span', { class: 'rd', text: '4♥5♥6♥' }), h('span', { text: '…' }), h('span', { class: 'rd', text: (3 + p.n) + '♥' }));
   }
   return e;
 }
@@ -1326,9 +1341,9 @@ function renderTarget(v) {
     req.parts.forEach((p, k) => {
       const pr = prog[k], done = pr.have >= pr.n;
       kids.push(h('div', { class: 'tpart' + (done ? ' done' : '') },
-        h('span', { class: 'tn', text: p.t === 'set' ? `${p.n} of a kind` : `Run of ${p.n}${req.allOut ? '+' : ''}` }),
-        exampleFor(p),
-        h('span', { class: 'pips' }, done ? h('b', { text: '✓ ' }) : null, `you have ${Math.min(pr.have, pr.n)}/${pr.n}`)));
+        h('div', { class: 'tline' }, h('span', { class: 'tn', text: p.t === 'set' ? `${p.n} of a kind` : `Run of ${p.n}${req.allOut ? '+' : ''}` }),
+          h('span', { class: 'pips' }, done ? h('b', { text: '✓ ' }) : null, `${Math.min(pr.have, pr.n)}/${pr.n}`)),
+        exampleFor(p)));
     });
     const notes = [];
     if (runs > 1) notes.push('Each run a different suit.');
@@ -1340,7 +1355,7 @@ function renderTarget(v) {
 }
 
 function renderFeed(v) {
-  const items = (v.feed || []).slice(-3);
+  const items = (v.feed || []).slice(-2);
   $('feed').replaceChildren(...items.map((f, k) => h('div', { class: 'fi' + (k === items.length - 1 ? ' latest' : '') },
     avatar(f.seat, 20),
     h('span', { text: (f.seat === v.me ? 'You' : v.seats[f.seat].name) + ' ' + FEED_TXT[f.k](f, v) }),
