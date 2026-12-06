@@ -9,6 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
 <title>Posso</title>
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" type="image/png" href="icon.png">
 <meta name="apple-mobile-web-app-title" content="Posso">
@@ -170,6 +171,10 @@ table.sc tr.tot td{border-top:4px solid var(--ink);color:var(--red)}
     <div class="panel">
       <div class="sub">Join a friend's table</div>
       <div class="row"><input id="codeIn" placeholder="CODE" maxlength="4" style="text-transform:uppercase;letter-spacing:4px;text-align:center"><button class="gold" id="joinBtn">Join</button></div>
+    </div>
+    <div class="panel hidden" id="installPanel">
+      <div class="sub" id="installTxt"></div>
+      <button class="gold hidden" id="installBtn">Install Posso</button>
     </div>
     <button class="ghost" id="rulesBtn1">How to play</button>
   </div>
@@ -1166,6 +1171,28 @@ function initHome() {
   const g = store.get('posso-guest');
   if (g && !q && !saved) { $('codeIn').value = g.code; }
 }
+
+// ---------- install as an app ----------
+(() => {
+  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+  if (standalone) return;
+  const panel = $('installPanel'), txt = $('installTxt'), btn = $('installBtn');
+  const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (ios) {
+    txt.textContent = 'Make it an app: tap the Share button (square with an arrow), then "Add to Home Screen".';
+    panel.classList.remove('hidden');
+  }
+  let deferred = null;
+  window.addEventListener('beforeinstallprompt', e => {
+    e.preventDefault(); deferred = e;
+    txt.textContent = 'Put Posso on your home screen, full screen like a proper app.';
+    btn.classList.remove('hidden'); panel.classList.remove('hidden');
+  });
+  btn.onclick = async () => { if (!deferred) return; deferred.prompt(); await deferred.userChoice; deferred = null; panel.classList.add('hidden'); };
+  window.addEventListener('appinstalled', () => panel.classList.add('hidden'));
+})();
+
 initHome();
 // auto-rejoin a guest table you were in (e.g. after a refresh)
 const g0 = store.get('posso-guest'), q0 = new URLSearchParams(location.search).get('join');
