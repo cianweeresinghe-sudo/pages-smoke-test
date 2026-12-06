@@ -9,6 +9,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
 <title>Posso</title>
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" type="image/png" href="icon.png">
+<meta name="apple-mobile-web-app-title" content="Posso">
+<meta property="og:title" content="Posso: pull up a chair">
+<meta property="og:description" content="Hypercharged Italian rummy for 2–8 phones. Tap to join the table.">
+<meta property="og:image" content="https://cianweeresinghe-sudo.github.io/pages-smoke-test/posso/title.jpg">
+<meta name="twitter:card" content="summary_large_image">
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <style>
 :root{--esp:#2a1810;--esp2:#1c0f09;--cream:#f6e7c8;--ink:#1c0f09;--red:#d7263d;--pist:#8cc63f;--pink:#ff4fa3;--teal:#2ec4b6;--mus:#f4b942;--card:#fff4dc;--px:3px}
@@ -141,7 +148,9 @@ table.sc tr.tot td{border-top:4px solid var(--ink);color:var(--red)}
 .rcards{display:flex;flex-wrap:wrap;gap:2px;margin-top:6px;margin-right:10px;vertical-align:top}
 .rstep .rcards{display:inline-flex}
 .rposso{display:inline-block;font:10px "Press Start 2P",monospace;background:var(--pink);color:#fff;padding:8px 10px;box-shadow:3px 3px 0 var(--ink)}
-.mute{position:fixed;top:calc(18px + env(safe-area-inset-top));right:8px;z-index:6;padding:8px;font-size:9px}
+.sign.hero{padding:6px 6px 12px}
+.sign.hero img{display:block;width:100%;height:auto;image-rendering:pixelated;box-shadow:0 0 0 3px var(--ink)}
+.mute{position:fixed;bottom:calc(10px + env(safe-area-inset-bottom));right:8px;z-index:6;padding:8px;font-size:9px}
 </style>
 </head>
 <body>
@@ -150,7 +159,7 @@ table.sc tr.tot td{border-top:4px solid var(--ink);color:var(--red)}
 <div id="home" class="screen gingham">
   <div class="awning"></div>
   <div class="center">
-    <div class="sign"><div class="bar flick">★ CAFFÈ · BAR ★</div><h1 class="flick">POSSO</h1><div id="cup"></div><div class="sub" style="text-align:center">Hypercharged rummy · 2–8 players</div></div>
+    <div class="sign hero"><img src="title.jpg" alt="Posso: a neon-lit 80s Italian café with cards on a checked tablecloth" width="1200" height="800"><div class="bar flick">★ CAFFÈ · BAR · CARTE ★</div><div class="sub" style="text-align:center">Hypercharged rummy · 2–8 players</div><div id="cup" class="hidden"></div></div>
     <div class="panel">
       <input id="nameIn" placeholder="Your name" maxlength="14" autocomplete="off">
     </div>
