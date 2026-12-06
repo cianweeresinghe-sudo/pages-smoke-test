@@ -197,6 +197,14 @@ table.sc tr.tot td{border-top:4px solid var(--ink);color:var(--red)}
  .awning{height:8px}
 }
 @media (max-height:620px){ .target .note,.fi:not(.latest){display:none} .pchip .n+div+div{display:none} }
+.iosbrowser #game{padding-bottom:78px}
+.iosbrowser .sheet{padding-bottom:96px}
+.iosbrowser .modal{align-items:center}
+.iosbrowser .sheet{max-height:80vh}
+.c.dragging{opacity:.9;z-index:30;position:relative;box-shadow:0 0 0 3px var(--pink),6px 10px 0 rgba(0,0,0,.4)!important;transition:none}
+.c.dropL{box-shadow:-6px 0 0 0 var(--pink),0 -3px 0 0 var(--ink),0 3px 0 0 var(--ink),3px 0 0 0 var(--ink)!important}
+.c.dropR{box-shadow:6px 0 0 0 var(--pink),0 -3px 0 0 var(--ink),0 3px 0 0 var(--ink),-3px 0 0 0 var(--ink)!important}
+#hand .c{touch-action:none}
 .mute{position:fixed;bottom:calc(10px + env(safe-area-inset-bottom));right:8px;z-index:6;padding:8px;font-size:9px}
 </style>
 </head>
@@ -1281,7 +1289,7 @@ function renderGame() {
   const byId = {}; mine.forEach(c => byId[c.id] = c);
   const drawn = v.lastDrawn && v.lastDrawn.seat === me ? v.lastDrawn.id : null;
   $('hand').classList.toggle('many', mine.length > 11);
-  $('hand').replaceChildren(...order.filter(id => byId[id]).map(id => cardEl(byId[id], { sel: sel.has(id), isNew: id === drawn && myTurn, onclick: () => { sel.has(id) ? sel.delete(id) : sel.add(id); renderGame(); } })));
+  $('hand').replaceChildren(...order.filter(id => byId[id]).map(id => { const el = cardEl(byId[id], { sel: sel.has(id), isNew: id === drawn && myTurn }); el.dataset.id = id; el.classList.add('tap'); return el; }));
   const pts = mine.reduce((a, c) => a + Posso.points(c), 0);
   $('handInfo').textContent = `${mine.length} cards · ${pts} pts${sel.size ? ` · ${sel.size} selected` : ''}`;
   const playing = myTurn && v.phase === 'play';
@@ -1528,6 +1536,49 @@ function openRules() {
     h('button', { class: 'primary', onclick: closeModal }, 'Got it'));
 }
 
+// ---------- hand: tap to select, drag to rearrange ----------
+(() => {
+  const hand = $('hand'); let drag = null;
+  const clearDrop = () => hand.querySelectorAll('.dropL,.dropR').forEach(n => n.classList.remove('dropL', 'dropR'));
+  const target = (x, y) => {
+    for (const n of document.elementsFromPoint(x, y)) if (n.classList && n.classList.contains('c') && n !== drag.el && n.parentElement === hand) {
+      const r = n.getBoundingClientRect(); return { n, after: x > r.left + r.width / 2 };
+    }
+    return null;
+  };
+  hand.addEventListener('pointerdown', e => {
+    const c = e.target.closest('.c'); if (!c || c.parentElement !== hand) return;
+    drag = { id: c.dataset.id, x: e.clientX, y: e.clientY, moved: false, el: c };
+    try { c.setPointerCapture(e.pointerId); } catch {}
+  });
+  hand.addEventListener('pointermove', e => {
+    if (!drag) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (!drag.moved && Math.hypot(dx, dy) > 8) { drag.moved = true; drag.el.classList.add('dragging'); }
+    if (!drag.moved) return;
+    drag.el.style.transform = `translate(${dx}px,${dy}px)`;
+    clearDrop();
+    const t = target(e.clientX, e.clientY); if (t) t.n.classList.add(t.after ? 'dropR' : 'dropL');
+  });
+  const end = e => {
+    if (!drag) return;
+    const d = drag; drag = null; clearDrop();
+    if (!d.moved) { sel.has(d.id) ? sel.delete(d.id) : sel.add(d.id); renderGame(); return; }
+    d.el.style.transform = ''; d.el.classList.remove('dragging');
+    const t = (() => { drag = d; const r = target(e.clientX, e.clientY); drag = null; return r; })();
+    if (t) {
+      // move the dragged card, plus any other selected cards, next to the target
+      const moving = sel.has(d.id) ? order.filter(id => sel.has(id)) : [d.id];
+      const rest = order.filter(id => !moving.includes(id));
+      let i = rest.indexOf(t.n.dataset.id); if (i < 0) i = rest.length; else if (t.after) i++;
+      order = [...rest.slice(0, i), ...moving, ...rest.slice(i)];
+    }
+    renderGame();
+  };
+  hand.addEventListener('pointerup', end);
+  hand.addEventListener('pointercancel', e => { if (drag) { drag.el.style.transform = ''; drag.el.classList.remove('dragging'); drag = null; clearDrop(); } });
+})();
+
 // ---------- wiring ----------
 $('sortSuit').onclick = () => { sortMode = 'suit'; store.set('posso-sort', sortMode); order = sortHand(view.hands[view.me]).map(c => c.id); renderGame(); };
 $('sortRank').onclick = () => { sortMode = 'rank'; store.set('posso-sort', sortMode); order = sortHand(view.hands[view.me]).map(c => c.id); renderGame(); };
@@ -1577,6 +1628,8 @@ function initHome() {
 // ---------- install as an app ----------
 (() => {
   const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (isIOS && !standalone) document.documentElement.classList.add('iosbrowser');
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
   if (standalone) return;
   const panel = $('installPanel'), txt = $('installTxt'), btn = $('installBtn');
