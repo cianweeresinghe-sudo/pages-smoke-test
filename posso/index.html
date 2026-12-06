@@ -135,6 +135,12 @@ table.sc tr.tot td{border-top:4px solid var(--ink);color:var(--red)}
 .rules-ref{font-size:20px;line-height:1.1}
 .rules-ref h3{margin:12px 0 4px;font:9px "Press Start 2P",monospace;color:var(--red)}
 .top button,.handbar button{box-shadow:0 -2px 0 0 #6b5034,0 2px 0 0 #6b5034,-2px 0 0 0 #6b5034,2px 0 0 0 #6b5034}
+.rstep{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:2px dashed #c9ae84;line-height:1.05}
+.rnum{flex:0 0 auto;width:30px;height:30px;background:var(--red);color:#fff;font:12px/30px "Press Start 2P",monospace;text-align:center;box-shadow:3px 3px 0 var(--ink)}
+.rtitle{font:9px/1.5 "Press Start 2P",monospace;color:var(--ink);margin-bottom:3px}
+.rcards{display:flex;flex-wrap:wrap;gap:2px;margin-top:6px;margin-right:10px;vertical-align:top}
+.rstep .rcards{display:inline-flex}
+.rposso{display:inline-block;font:10px "Press Start 2P",monospace;background:var(--pink);color:#fff;padding:8px 10px;box-shadow:3px 3px 0 var(--ink)}
 .mute{position:fixed;top:calc(18px + env(safe-area-inset-top));right:8px;z-index:6;padding:8px;font-size:9px}
 </style>
 </head>
@@ -1071,16 +1077,37 @@ function openGoDown() {
 }
 
 function openRules() {
-  const p = (t) => h('p', { style: 'margin:4px 0', text: t });
-  openModal('rules', h('h2', { text: 'How to play Posso' }), h('div', { class: 'rules-ref' },
-    p('Ten hands. Hand 1 deals 7 cards each, and each hand after deals one more. Lowest total score after ten hands wins.'),
-    h('h3', { text: 'Your turn' }), p('Draw from the stack or the pile. Go down if you hold the requirement. Once down, add cards to any group on the table (yours or anyone\'s). Then discard one.'),
-    h('h3', { text: 'Requirements' }), ...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => p(`${n}. ${Posso.reqText(n)}`)),
-    h('h3', { text: 'Cards' }), p('Twos and jokers are wild. Runs are one suit, from 3 (low) to Ace (high). When going down, no part may be more than half wild. Afterwards, add wilds freely. Put a natural card on top of a wild in a run and the wild slides to the end of that run. A run from 3 to Ace is full.'),
-    h('h3', { text: 'Posso' }), p('Before the next player draws, anyone else can call Posso for the pile card. The next player says No (and must take it) or Yes (you take it plus a blind stack card, with no discard). Closest player clockwise wins a clash. One Posso per turn.'),
-    h('h3', { text: 'Going out' }), p('Get rid of your last card by discarding or putting it down. Everyone else scores what they hold. Last hand: go down and out at once with three runs of five or more in different suits, no discard.'),
-    h('h3', { text: 'Scoring' }), p('3–7: 5 · 8–K: 10 · Ace: 15 · Two: 20 · Joker: 0. Over 500: in the toilet.')),
-    h('button', { onclick: closeModal }, 'Close'));
+  const C = (r, s) => ({ id: 'demo' + r + s + Math.random(), r, s });
+  const cards = list => h('div', { class: 'rcards' }, list.map(([r, s]) => cardEl(C(r, s), { size: 'mini' })));
+  const step = (n, title, text, pic) => h('div', { class: 'rstep' },
+    h('div', { class: 'rnum', text: String(n) }),
+    h('div', { style: 'flex:1' }, h('div', { class: 'rtitle', text: title }), h('div', { text }), pic || null));
+  const inGame = view && view.hand && view.phase !== 'lobby';
+  const target = inGame ? `This hand: ${Posso.reqText(view.hand)}.` : 'Hand 1 is two sets of 3. Each hand after is harder.';
+  const pbtn = h('div', { style: 'margin-top:6px' }, h('span', { class: 'rposso', text: 'POSSO?' }));
+  const more = h('div', { class: 'rules-ref hidden' },
+    h('h3', { text: 'All ten targets' }),
+    ...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => h('div', { text: `${n}. ${Posso.reqText(n)}` })),
+    h('h3', { text: 'Runs' }), h('div', { text: 'Same suit, in a row. 3 is lowest, Ace highest. A run from 3 to Ace is full.' }),
+    h('h3', { text: 'Wild cards' }), h('div', { text: "When you first go down, no group can be more than half wild. After that, add wilds anywhere. Put the real card on a wild in a run and the wild shuffles to the end." }),
+    h('h3', { text: 'Posso small print' }), h('div', { text: 'Only before the next player draws. One Posso per turn. If two people call, the one nearest the next player (clockwise) wins. You never call on your own turn.' }),
+    h('h3', { text: 'The last hand' }), h('div', { text: 'Three runs of 5 or more, all different suits, and you have to go down with every card at once. No discard. Hold your nerve and wait for the perfect card.' }),
+    h('h3', { text: 'House rules' }), h('div', { text: 'Set in the lobby. Cut-to-lead: a perfect cut drops the dealer to the leader\'s score. Dead card: after a Posso the next player must take from the stack. No Posso once you\'re down.' }));
+  const moreBtn = h('button', { onclick: () => { more.classList.toggle('hidden'); moreBtn.textContent = more.classList.contains('hidden') ? 'The fine print' : 'Hide fine print'; } }, 'The fine print');
+  openModal('rules', h('h2', { text: 'How to play' }),
+    step(1, 'Lowest score wins', 'Ten hands. You get 7 cards in the first, then one more each hand. Cards left in your hand count against you.'),
+    step(2, 'Take a card', 'On your turn, tap the stack (mystery card) or the top of the pile.', h('div', { class: 'rcards' }, h('div', { class: 'back', style: 'width:30px;height:42px;margin:2px' }), cardEl(C(9, 'H'), { size: 'mini' }))),
+    step(3, 'Make the target', 'Collect the groups shown at the top of the screen. A set is the same number. A run is one suit in a row. ' + target,
+      h('div', null, cards([[9, 'H'], [9, 'S'], [9, 'C']]), cards([[5, 'D'], [6, 'D'], [7, 'D'], [8, 'D']]))),
+    step(4, '2s and jokers are wild', 'They stand in for any card you need.', cards([[7, 'C'], [0, 'J'], [7, 'H']])),
+    step(5, 'Go down, then dump', 'Got the target? Tap Go down. After that, put spare cards on anyone\'s groups. Finish every turn by discarding one. Empty your hand first to win the hand.'),
+    step(6, 'Shout Posso', 'Want the pile card when it\'s not your turn? Tap Posso before the next player draws. If they say yes, you get it plus a mystery card.', pbtn),
+    h('div', { class: 'rtitle', style: 'margin-top:6px', text: 'What leftover cards cost' }),
+    h('table', { class: 'sc' },
+      [['3 to 7', '5'], ['8 to King', '10'], ['Ace', '15'], ['2', '20'], ['Joker', '0']].map(([k, v]) => h('tr', null, h('td', { text: k }), h('td', { text: v })))),
+    h('div', { class: 'sub', text: 'Over 500 and you\'re in the toilet 🚽' }),
+    moreBtn, more,
+    h('button', { class: 'primary', onclick: closeModal }, 'Got it'));
 }
 
 // ---------- wiring ----------
