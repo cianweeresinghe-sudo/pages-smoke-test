@@ -664,10 +664,11 @@ const Posso = (() => {
       if (s.rules.noPossoDown && s.down[seat]) return "You've gone down; no more Posso this hand";
       const n = s.seats.length, d = i => (i - s.turn + n) % n;
       if (s.posso && d(s.posso.caller) <= d(seat)) return `${nm(s, s.posso.caller)} has priority`;
+      const ahead = s.posso ? s.posso.caller : null;
       if (s.posso) log(s, `${nm(s, seat)} jumps in ahead of ${nm(s, s.posso.caller)}`);
       s.posso = { caller: seat, card: s.pile[s.pile.length - 1] };
       log(s, `📣 ${nm(s, seat)}: "Posso?" for the ${cardTxt(s.posso.card)}`);
-      feed(s, seat, 'posso', [s.posso.card]);
+      feed(s, seat, 'posso', [s.posso.card], ahead === null ? {} : { ahead });
       return null;
     }
     if (T === 'answer') {
@@ -954,11 +955,14 @@ const Posso = (() => {
   }
   // a computer player (not on turn) may shout Posso for a juicy discard
   function botPosso(s) {
-    if (s.phase !== 'draw' || s.posso || s.possoLock || !s.pile.length) return false;
+    if (s.phase !== 'draw' || s.possoLock || !s.pile.length) return false;
     const top = s.pile[s.pile.length - 1], req = REQS[s.hand];
     const n = s.seats.length;
-    for (let k = 1; k < n; k++) {
+    // with a call already pending, only players nearer the turn may jump in ahead of it
+    const limit = s.posso ? (s.posso.caller - s.turn + n) % n : n;
+    for (let k = 1; k < limit; k++) {
       const i = (s.turn + k) % n;
+      if (s.rules.noPossoDown && s.down[i]) continue;
       if (!s.seats[i].bot || s.down[i]) continue;
       const h = s.hands[i];
       if (h.length > req.cards + 3) continue;
@@ -1240,13 +1244,19 @@ function broadcast() {
   clearTimeout(botT);
   if (state.seats && (state.phase === 'draw' || state.phase === 'play') && !holdBots) {
     const cur = state.seats[state.turn];
+    const open = state.phase === 'draw' && state.pile.length && !state.possoLock;
     if (cur.bot) {
-      botT = setTimeout(() => {
-        if (state.phase === 'draw' && !state.posso && Posso.botPosso(state)) return broadcast();
-        if (Posso.botStep(state)) broadcast();
-      }, (state.posso ? 1400 : state.phase === 'draw' ? (state.pile.length && !state.possoLock ? 2200 : 1100) : 1700) * pace);
-    } else if (state.phase === 'draw' && !state.posso && !state.possoLock && state.seats.some(p => p.bot)) {
-      botT = setTimeout(() => { if (Posso.botPosso(state)) broadcast(); }, 1200);
+      const wait = (state.posso ? 1400 : state.phase === 'draw' ? (open ? 2200 : 1100) : 1700) * pace;
+      const act = () => { if (Posso.botStep(state)) broadcast(); };
+      if (open) {
+        // other bots get a chance to shout (or jump in ahead of a caller) before the turn player moves
+        botT = setTimeout(() => {
+          if (Posso.botPosso(state)) return broadcast();
+          botT = setTimeout(act, wait * 0.45);
+        }, wait * 0.55);
+      } else botT = setTimeout(act, wait);
+    } else if (open && state.seats.some(p => p.bot)) {
+      botT = setTimeout(() => { if (Posso.botPosso(state)) broadcast(); }, (state.posso ? 900 : 1200) * Math.min(pace, 1.5));
     }
   }
   // phantoms
@@ -1257,7 +1267,7 @@ function broadcast() {
 }
 
 const BOT_NAMES = ['Sister Ruth', 'Zio Franco', 'Nonna Pina'];
-const APP_VERSION = '25';
+const APP_VERSION = '26';
 let myAv = store.get('posso-av', 1 + Math.floor(Math.random() * 6));
 let pace = store.get('posso-pace', 1.6);
 function startSolo(name, nBots, espresso) {
@@ -1472,7 +1482,7 @@ function receiveView(v) {
   if ((v.phase === 'draw' || v.phase === 'play') && introSeen !== v.round + ':' + v.hand && v.feed && v.feed.length < 2) { introSeen = v.round + ':' + v.hand; openIntro(); }
   if (v.phase !== 'handOver' && v.phase !== 'gameOver' && modalKind === 'handover') closeModal();
   if (modalKind === 'posso' && !(v.posso && v.turn === v.me)) closeModal();
-  if (v.posso && v.turn === v.me && modalKind !== 'posso') openPossoAnswer();
+  if (v.posso && v.turn === v.me && (modalKind !== 'posso' || possoAskCaller !== v.posso.caller)) { possoAskCaller = v.posso.caller; openPossoAnswer(); }
   if (modalKind === 'scores') openScores();
   lastPhaseKey = key;
 }
@@ -1696,7 +1706,7 @@ function renderPossoPop(v, can) {
     h('img', { class: 'shout', src: shoutArt(null), alt: '' }),
     h('div', { class: 'who', text: (last ? `${who} threw away` : 'First card on the pile') + ` · grab it before ${nextName} draws` }),
     h('div', { class: 'cardline' }, cardEl(card, { size: 'big' }), useful ? h('div', { class: 'useful', text: 'USEFUL FOR YOU' }) : null),
-    h('div', { class: 'note', text: `Shout before ${nextName} draws. You get it plus a mystery card.` }),
+    h('div', { class: 'note', text: v.posso ? `${v.seats[v.posso.caller].name} shouted Posso, but you're nearer ${nextName}, so you can jump in ahead.` : `Shout before ${nextName} draws. You get it plus a mystery card.` }),
     h('div', { class: 'btns' },
       h('button', { class: 'pbig', onclick: () => send({ type: 'posso' }) }, 'Posso!'),
       h('button', { class: 'pass', onclick: () => { possoPassed = key; el.classList.add('hidden'); } }, 'Pass')),
@@ -1711,7 +1721,7 @@ function renderBubble(v) {
   if (!f || f.seat === v.me || v.phase === 'handOver' || v.phase === 'gameOver') return;
   const seat = $('players').querySelector(`.seat[data-seat="${f.seat}"]`); if (!seat) return;
   const b = h('div', { class: 'bubble' + (f.k === 'posso' ? ' posso' : '') },
-    h('span', { text: f.k === 'posso' ? 'POSSO!' : FEED_TXT[f.k](f, v) }),
+    h('span', { text: f.k === 'posso' ? (f.ahead === v.me ? 'POSSO! Jumped ahead of you' : f.ahead != null ? `POSSO! Ahead of ${v.seats[f.ahead].name}` : 'POSSO!') : FEED_TXT[f.k](f, v) }),
     (f.cards || []).slice(0, 5).map(c => cardEl(c, { size: 'mini' })), f.cards && f.cards.length > 5 ? h('span', { text: '…' }) : null);
   document.body.append(b);
   const r = seat.querySelector('.av').getBoundingClientRect(), bw = b.offsetWidth, vw = innerWidth;
@@ -1851,6 +1861,7 @@ function openModal(kind, ...kids) {
 }
 function closeModal() { modalKind = null; $('modalRoot').replaceChildren(); }
 
+let possoAskCaller = -1;
 function openPossoAnswer() {
   const v = view, cp = v.seats[v.posso.caller], caller = cp.name, card = Posso.cardTxt(v.pileTop);
   const pron = cp.bot ? ({ 'Sister Ruth': 'her', 'Nonna Pina': 'her', 'Zio Franco': 'him' }[cp.name] || 'them') : 'them';
