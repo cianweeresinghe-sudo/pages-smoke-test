@@ -192,16 +192,21 @@ label.tog input{width:22px;height:22px;margin-top:2px;accent-color:var(--red);bo
 .bubble .c.mini{width:20px;height:28px;border-width:1px}.bubble .c.mini .r{font-size:7px;top:2px;left:2px}.bubble .c.mini .s{width:9px;height:9px;bottom:2px;right:2px}.bubble .c.mini.jk .r{font-size:3px}
 .bubble.posso{background:var(--red);color:var(--cream2);font:9px var(--pf);font-style:normal}
 @keyframes bubfade{0%,80%{opacity:1}100%{opacity:0}}
-.ppop{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);z-index:8;width:min(330px,92%);background:var(--cream2);color:var(--ink);border:3px solid var(--ink);border-radius:16px;padding:10px 12px 12px;display:grid;grid-template-columns:110px 1fr;gap:4px 10px;align-items:center;box-shadow:0 0 0 4px var(--red),0 8px 0 4px rgba(0,0,0,.35)}
-.ppop .shout{grid-row:1/4;width:110px;height:auto}
-.ppop .who{font-size:18px;line-height:1.05}
-.ppop .cardline{display:flex;gap:8px;align-items:center}
-.ppop .useful{font:7px var(--pf);background:#9fd27a;color:var(--ink);padding:5px 6px;border-radius:4px}
-.ppop .btns{grid-column:1/3;display:flex;gap:8px}
-.ppop .pbig{flex:2;font-size:14px;padding:12px;background:var(--red);color:var(--cream2)}
+.ppop{position:fixed;left:50%;transform:translateX(-50%);top:calc(56px + env(safe-area-inset-top));z-index:18;width:min(400px,calc(100% - 16px));
+ background:var(--cream2);color:var(--ink);border:3px solid var(--ink);border-radius:16px;padding:8px 10px 10px;
+ display:grid;grid-template-columns:86px auto 1fr;grid-template-rows:auto auto auto;gap:4px 10px;align-items:center;
+ box-shadow:0 0 0 4px var(--red),0 10px 0 4px rgba(0,0,0,.35);animation:popin .18s ease-out}
+@keyframes popin{from{transform:translate(-50%,-14px);opacity:0}to{transform:translate(-50%,0);opacity:1}}
+.ppop .shout{grid-row:1/3;grid-column:1;width:86px;height:auto}
+.ppop .who{grid-column:2/4;font-size:18px;line-height:1.05}
+.ppop .cardline{grid-column:2/4;display:flex;gap:8px;align-items:center}
+.ppop .cardline .c.big{width:46px;height:66px;border-width:2px;border-radius:6px}.ppop .cardline .c.big .r{font-size:15px;top:4px;left:5px}.ppop .cardline .c.big .s{width:20px;height:20px;bottom:4px;right:4px}
+.ppop .useful{font:7px/1.4 var(--pf);background:#9fd27a;color:var(--ink);padding:5px 6px;border-radius:4px}
+.ppop .note{display:none}
+.ppop .btns{grid-column:1/4;display:flex;gap:8px}
+.ppop .pbig{flex:2;font-size:14px;padding:11px;background:var(--red);color:var(--cream2)}
 .ppop .pass{flex:1;font-size:9px}
-.ppop .note{grid-column:1/3;font-size:16px;color:#6b5034;line-height:1}
-.ppop .bar{grid-column:1/3;height:6px;background:var(--red);border-radius:3px;transform-origin:left;animation:pbar var(--pt,3s) linear forwards}
+.ppop .bar{grid-column:1/4;height:5px;background:var(--red);border-radius:3px;transform-origin:left;animation:pbar var(--pt,3s) linear forwards}
 @keyframes pbar{to{transform:scaleX(0)}}
 
 /* modals */
@@ -1172,7 +1177,7 @@ function broadcast() {
 }
 
 const BOT_NAMES = ['Sister Ruth', 'Zio Franco', 'Nonna Pina'];
-const APP_VERSION = '15';
+const APP_VERSION = '16';
 let myAv = store.get('posso-av', 1 + Math.floor(Math.random() * 6));
 let pace = store.get('posso-pace', 1.6);
 function startSolo(name, nBots, espresso) {
@@ -1490,7 +1495,7 @@ function renderPossoPop(v, can) {
   const nextName = v.seats[v.turn].name;
   el.replaceChildren(...[
     h('img', { class: 'shout', src: shoutArt(null), alt: '' }),
-    h('div', { class: 'who', text: last ? `${who} threw away` : 'First card on the pile' }),
+    h('div', { class: 'who', text: (last ? `${who} threw away` : 'First card on the pile') + ` · grab it before ${nextName} draws` }),
     h('div', { class: 'cardline' }, cardEl(card, { size: 'big' }), useful ? h('div', { class: 'useful', text: 'USEFUL FOR YOU' }) : null),
     h('div', { class: 'note', text: `Shout before ${nextName} draws. You get it plus a mystery card.` }),
     h('div', { class: 'btns' },
