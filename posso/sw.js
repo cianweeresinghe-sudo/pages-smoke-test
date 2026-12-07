@@ -1,6 +1,7 @@
 // Posso service worker: network-first for the page (so updates land), cache-first fallback for everything else
-const CACHE = 'posso-v11';
-const CORE = ['./', './index.html', './title.jpg', './icon.png', './icon-192.png', './manifest.webmanifest'];
+const CACHE = 'posso-v12';
+const ART = ['logo','av-ruth','av-franco','av-pina','av-p1','av-p2','av-p3','av-p4','av-p5','av-p6','shout-ruth','shout-franco','shout-pina','shout-guest','espresso','negroni','olives','orange','bougainvillea','chips'].map(n => './art/' + n + '.webp');
+const CORE = ['./', './index.html', './title.jpg', './icon.png', './icon-192.png', './manifest.webmanifest', ...ART];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
 });

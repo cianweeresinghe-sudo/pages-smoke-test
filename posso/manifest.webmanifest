@@ -1,13 +1,13 @@
 {
   "name": "Posso",
   "short_name": "Posso",
-  "description": "Hypercharged Italian rummy for 2–8 phones",
+  "description": "Hypercharged Italian rummy for 2–5 players",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#1c0f09",
-  "theme_color": "#1c0f09",
+  "background_color": "#1f5a3d",
+  "theme_color": "#1f5a3d",
   "icons": [
     { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
