@@ -1227,7 +1227,7 @@ function broadcast() {
 }
 
 const BOT_NAMES = ['Sister Ruth', 'Zio Franco', 'Nonna Pina'];
-const APP_VERSION = '19';
+const APP_VERSION = '20';
 let myAv = store.get('posso-av', 1 + Math.floor(Math.random() * 6));
 let pace = store.get('posso-pace', 1.6);
 function startSolo(name, nBots, espresso) {
@@ -1427,8 +1427,8 @@ function receiveView(v) {
   if (myTurn && !lastTurnMine) { sfx('turn', 0.35); if (navigator.vibrate) navigator.vibrate(60); }
   lastTurnMine = myTurn;
   const newHand = !prev || prev.round !== v.round || prev.hand !== v.hand || prev.phase === 'lobby';
+  if (newHand) { lastFeedN = null; if ((v.phase === 'draw' || v.phase === 'play') && (v.feed || []).length < 2) possoQuietUntil = Infinity; }
   renderGame();
-  if (newHand) lastFeedN = null;
   animateFeed(prev, v, snap);
   const key = v.phase + v.round;
   if ((v.phase === 'handOver' || v.phase === 'gameOver') && lastPhaseKey !== key) openHandOver();
@@ -1611,11 +1611,12 @@ function fanHand() {
 }
 window.addEventListener('resize', () => { if (view && view.hands) { fanHand(); renderBubble(view); } });
 
-let possoPassed = null;
+let possoPassed = null, possoQuietUntil = 0;
 function renderPossoPop(v, can) {
   const el = $('ppop'), key = (v.feedSeq || 0) + ':' + v.round + ':' + (v.pileTop && v.pileTop.id);
   const lastD = (v.feed || []).filter(f => f.k === 'discard').slice(-1)[0];
   const meP = v.seats[v.me];
+  if (can && (modalKind === 'intro' || Date.now() < possoQuietUntil)) { el.classList.add('hidden'); if (!modalKind && isFinite(possoQuietUntil)) setTimeout(() => view && renderGame(), possoQuietUntil - Date.now() + 30); return; }
   if (!can || possoPassed === key || (lastD && lastD.seat === v.me && lastD.cards[0] && v.pileTop && lastD.cards[0].id === v.pileTop.id)) { el.classList.add('hidden'); return; }
   const card = v.pileTop, mine = v.hands[v.me] || [], req = Posso.REQS[v.hand];
   const sum = hh => partProgress(hh, req).reduce((x, p) => x + Math.min(p.have, p.n), 0);
@@ -1723,7 +1724,7 @@ function openIntro() {
   const runs = req.parts.filter(p => p.t === 'run').length;
   if (isHost) holdBots = true;
   const first = v.seats[v.turn], firstName = v.turn === v.me ? 'You go' : `${first.name} goes`;
-  const go = () => { closeModal(); setTimeout(() => animateDeal(view), 30); if (holdBots) { holdBots = false; setTimeout(broadcast, 1400); } };
+  const go = () => { closeModal(); possoQuietUntil = Date.now() + 1600; setTimeout(() => animateDeal(view), 30); setTimeout(() => view && renderGame(), 1640); if (holdBots) { holdBots = false; setTimeout(broadcast, 1400); } };
   openModal('intro',
     h('div', { class: 'intro-hd' }, h('span', { class: 'intro-hand', text: `HAND ${v.round} OF ${v.plan.length}` }), h('span', { class: 'intro-cards', text: `${req.cards} cards each` })),
     h('h2', { text: last ? 'The last hand!' : 'Your target' }),
