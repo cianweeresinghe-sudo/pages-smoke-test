@@ -1171,6 +1171,7 @@ function broadcast() {
 }
 
 const BOT_NAMES = ['Sister Ruth', 'Zio Franco', 'Nonna Pina'];
+const APP_VERSION = '14';
 let myAv = store.get('posso-av', 1 + Math.floor(Math.random() * 6));
 let pace = store.get('posso-pace', 1.6);
 function startSolo(name, nBots, espresso) {
@@ -1794,7 +1795,8 @@ function openRules() {
       [['3 to 7', '5'], ['8 to King', '10'], ['Ace', '15'], ['2', '20'], ['Joker', '0']].map(([k, v]) => h('tr', null, h('td', { text: k }), h('td', { text: v })))),
     h('div', { class: 'sub', text: 'Over 500 and you\'re in the toilet 🚽' }),
     moreBtn, more,
-    h('button', { class: 'primary', onclick: closeModal }, 'Got it'));
+    h('button', { class: 'primary', onclick: closeModal }, 'Got it'),
+    h('div', { class: 'sub', style: 'text-align:center;font-size:15px', text: `Posso '86 · version ${APP_VERSION}` }));
 }
 
 // ---------- hand: tap to select, drag to rearrange ----------
