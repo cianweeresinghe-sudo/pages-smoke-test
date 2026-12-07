@@ -1227,7 +1227,7 @@ function broadcast() {
 }
 
 const BOT_NAMES = ['Sister Ruth', 'Zio Franco', 'Nonna Pina'];
-const APP_VERSION = '20';
+const APP_VERSION = '21';
 let myAv = store.get('posso-av', 1 + Math.floor(Math.random() * 6));
 let pace = store.get('posso-pace', 1.6);
 function startSolo(name, nBots, espresso) {
@@ -1488,7 +1488,7 @@ function gameHint(v) {
   const me = v.me, myTurn = v.turn === me, tn = v.seats[v.turn].name;
   if (v.phase === 'draw') {
     if (v.posso) return [`${v.posso.caller === me ? 'You' : v.seats[v.posso.caller].name} shouted Posso! Waiting for ${myTurn ? 'you' : tn}…`, myTurn];
-    if (myTurn) return [v.deadPile ? '▶ Your turn: draw from the stack (dead card)' : '▶ Your turn: choose a card from the stack or the pile', true];
+    if (myTurn) { const rd = targetReady(v) ? ', then you can go down' : ''; return [v.deadPile ? `▶ Your turn: draw from the stack (dead card)${rd}` : `▶ Your turn: choose a card from the stack or the pile${rd}`, true]; }
     return [`${tn} is drawing…`, false];
   }
   if (v.phase === 'play') {
@@ -1706,7 +1706,7 @@ function renderTarget(v) {
     if (k) parts.push(h('span', { class: 'sep', text: '·' }));
     parts.push(h('span', { class: 'tp' }, `${p.t === 'set' ? p.n + '-kind' : 'run ' + p.n + (req.allOut ? '+' : '')} `, done ? h('b', { text: '✓' }) : h('span', { text: `${Math.min(pr.have, pr.n)}/${pr.n}` })));
   });
-  el.replaceChildren(h('span', { class: 'tl', text: ready ? 'GO DOWN!' : 'TARGET' }), ...parts, h('span', { class: 'more', text: 'ⓘ' }));
+  el.replaceChildren(h('span', { class: 'tl', text: !ready ? 'TARGET' : (v.turn === v.me && v.phase === 'play') ? 'GO DOWN!' : (v.turn === v.me ? 'READY · DRAW FIRST' : 'READY') }), ...parts, h('span', { class: 'more', text: 'ⓘ' }));
 }
 function openDumpHelp() {
   const C = (r, s) => ({ id: 'dh' + r + s + Math.random(), r, s });
