@@ -48,7 +48,7 @@ button.primary{background:var(--red);color:var(--cream2)}
 button.gold{background:var(--mus);color:var(--ink)}
 button.go{background:var(--green);color:var(--cream2)}
 button.ghost{background:transparent;color:var(--cream);border-color:var(--cream);box-shadow:none}
-button.icon{min-width:40px;padding:8px 9px;font-size:11px;background:var(--felt3);color:var(--cream);border:2px solid var(--gold);box-shadow:0 2px 0 var(--ink)}
+button.icon{min-width:34px;padding:7px 7px;font-size:9px;background:var(--felt3);color:var(--cream);border:2px solid var(--gold);box-shadow:0 2px 0 var(--ink)}
 input{font:24px var(--vt);padding:10px 12px;border:3px solid var(--ink);border-radius:8px;width:100%;background:var(--cream2);color:var(--ink);outline:none;box-shadow:inset 0 3px 0 rgba(0,0,0,.08)}
 input::placeholder{color:#a08a6a}
 .sub{color:#cfe3d3;font-size:19px}
@@ -77,11 +77,11 @@ label.tog input{width:22px;height:22px;margin-top:2px;accent-color:var(--red);bo
 @keyframes flick{0%,92%,96%,100%{opacity:1}93%,95%{opacity:.4}}
 
 /* ---------- game shell ---------- */
-#game{height:100%;height:100dvh;display:flex;flex-direction:column;overflow:hidden;max-width:1180px;margin:0 auto}
+#game{min-height:100%;min-height:100dvh;display:flex;flex-direction:column;max-width:1180px;margin:0 auto}
 #game>*{flex-shrink:0}
 .top{display:flex;align-items:center;gap:6px;padding:6px 10px 4px}
 .top .glogo{height:34px;width:auto;margin-left:-4px;filter:drop-shadow(0 3px 0 rgba(0,0,0,.35))}
-.top .req{flex:1;font:9px/1.4 var(--pf);color:var(--cream);text-align:center}
+.top .req{flex:1;font:8px/1.5 var(--pf);white-space:nowrap;color:var(--cream);text-align:center}
 .top .req b{color:var(--gold);font-weight:400;display:block}
 .timer{font:10px var(--pf);color:var(--ink);background:var(--gold);padding:6px 5px;border-radius:4px}
 .timer.low{background:var(--red);color:#fff;animation:blink .5s infinite steps(2)}
@@ -99,7 +99,7 @@ label.tog input{width:22px;height:22px;margin-top:2px;accent-color:var(--red);bo
 /* players */
 .players{display:flex;gap:6px;padding:4px 10px 6px;overflow-x:auto;scrollbar-width:none;position:relative;z-index:6}
 .seat{flex:1 1 0;min-width:68px;display:flex;flex-direction:column;align-items:center;gap:3px;padding:5px 3px 4px;background:var(--felt3);border:2px solid var(--ink);border-radius:10px;box-shadow:inset 0 0 0 2px var(--line)}
-.seat .av{width:46px!important;height:46px!important}
+.seat .av{width:40px!important;height:40px!important}
 .seat.turn{box-shadow:inset 0 0 0 2px var(--gold),0 0 0 3px var(--gold);background:#1a4a32}
 .seat.off{opacity:.45}
 .seat .sn{font:7px/1.3 var(--pf);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--cream)}
@@ -111,8 +111,8 @@ label.tog input{width:22px;height:22px;margin-top:2px;accent-color:var(--red);bo
 .av svg{width:100%;height:100%;display:block}
 
 /* table */
-#game>.table{flex:1 1 auto;min-height:150px;display:flex;flex-direction:column;position:relative;margin:2px 8px 0;border:2px solid var(--line);border-radius:18px;overflow:hidden;background:rgba(0,0,0,.08)}
-.melds{flex:1 1 auto;overflow-y:auto;padding:8px 8px 4px;display:flex;flex-direction:column;gap:5px}
+#game>.table{flex:1 1 auto;min-height:220px;max-height:52vh;display:flex;flex-direction:column;position:relative;margin:2px 8px 0;border:2px solid var(--line);border-radius:18px;overflow:hidden;background:rgba(0,0,0,.08)}
+.melds{flex:1 1 auto;min-height:64px;overflow-y:auto;padding:8px 8px 4px;display:flex;flex-direction:column;gap:5px}
 .mrow{display:flex;align-items:center;gap:6px}
 .mrow .av{width:22px;height:22px}
 .meld{flex:1;display:flex;flex-wrap:wrap;gap:2px;padding:4px 5px;border:2px solid var(--line);border-radius:8px;background:rgba(0,0,0,.12);min-height:50px;align-items:center}
@@ -121,12 +121,12 @@ label.tog input{width:22px;height:22px;margin-top:2px;accent-color:var(--red);bo
 .meld.dim{opacity:.4}
 .meld.canfit{border-style:dashed;border-color:#9fd27a}
 .addhere{font:7px var(--pf);color:var(--ink);background:var(--gold);padding:4px 5px;border-radius:4px;margin-left:4px}
-.empty{color:#cfe3d3;font-size:20px;text-align:center;padding:16px 10px;align-self:center;margin-top:6px;border:2px dashed var(--line);border-radius:10px}
+.empty{color:#cfe3d3;font-size:19px;line-height:1.2;text-align:center;padding:8px 12px;align-self:center;margin-top:4px;border:2px dashed var(--line);border-radius:10px}
 .dock{flex:0 0 auto;display:flex;gap:14px;justify-content:center;align-items:flex-end;padding:6px 8px 8px;position:relative}
 .dock .prop{position:absolute;bottom:6px;pointer-events:none;filter:drop-shadow(0 4px 0 rgba(0,0,0,.3))}
 .table.busy .dock .prop{display:none}
 .dock .p-left{left:6px;width:76px}.dock .p-right{right:4px;width:70px}.dock .p-right2{right:58px;width:52px}
-.pilebox{display:flex;flex-direction:column;align-items:center;gap:4px;font:7px var(--pf);color:var(--cream);text-transform:uppercase;position:relative;z-index:2}
+.pilebox{display:flex;flex-direction:column;align-items:center;gap:10px;font:7px var(--pf);color:var(--cream);text-transform:uppercase;position:relative;z-index:2}
 .tapme{color:var(--cream)!important}.tapme::after{content:' ▲'}
 #pileN.dropme{color:var(--pink)!important}
 
@@ -210,7 +210,7 @@ label.tog input{width:22px;height:22px;margin-top:2px;accent-color:var(--red);bo
  border:3px solid var(--ink);border-bottom:0;border-radius:18px 18px 0 0;box-shadow:inset 0 8px 0 var(--red)}
 @media (min-width:700px){.modal{align-items:center}.sheet{border-radius:18px;border-bottom:3px solid var(--ink)}}
 .iosbrowser .modal{align-items:center}.iosbrowser .sheet{max-height:80vh;border-radius:18px;border-bottom:3px solid var(--ink)}
-.iosbrowser #game{padding-bottom:6px}
+.iosbrowser #game{padding-bottom:150px}
 .sheet h2{margin:8px 0 0;font:14px/1.4 var(--pf);color:var(--red)}
 .sheet .sub{color:#6b5034}
 .sheet button.ghost{background:var(--cream);color:var(--ink);border-color:var(--ink)}
@@ -256,6 +256,7 @@ table.sc tr.tot td{border-top:3px solid var(--ink);color:var(--red)}
 /* short screens */
 @media (max-height:760px){
  :root{--cw:42px;--ch:60px}
+ #game>.table{min-height:170px}
  .top .glogo{height:28px}.seat .av{width:38px!important;height:38px!important}.seat{padding:3px 2px}
  .back{width:50px;height:72px}.c.big{width:50px;height:72px}.c.big .r{font-size:15px}.c.big .s{width:22px;height:22px}
  .dock .prop{display:none}
@@ -1171,7 +1172,7 @@ function broadcast() {
 }
 
 const BOT_NAMES = ['Sister Ruth', 'Zio Franco', 'Nonna Pina'];
-const APP_VERSION = '14';
+const APP_VERSION = '15';
 let myAv = store.get('posso-av', 1 + Math.floor(Math.random() * 6));
 let pace = store.get('posso-pace', 1.6);
 function startSolo(name, nBots, espresso) {
@@ -1382,7 +1383,7 @@ function renderGame() {
   renderTarget(v);
   // players
   $('players').replaceChildren(...v.seats.map((p, i) => h('div', { class: 'seat' + (v.turn === i && live ? ' turn' : '') + (v.online && !v.online[i] ? ' off' : ''), 'data-seat': i },
-    avatar(i, 46),
+    avatar(i, 40),
     h('div', { class: 'sn', text: i === me ? 'You' : p.name }),
     p.phantom ? h('div', { class: 'sc', text: 'phantom' }) : h('div', { class: 'sc' }, `🂠${v.counts[i]}${v.down[i] ? '⬇' : ''} │ `, h('b', { text: String(v.scores[i]) }), `${v.scores[i] > 500 ? '🚽' : ''}${i === v.dealer ? ' 🃏' : ''}`))));
   const tc = $('players').querySelector('.seat.turn'); if (tc) tc.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
@@ -1456,7 +1457,7 @@ function fanHand() {
   const hd = $('hand'), cards = [...hd.children], n = cards.length; if (!n) return;
   const W = hd.clientWidth - 8, wide = matchMedia('(min-width:900px) and (orientation:landscape)').matches;
   const short = innerHeight < 760;
-  const maxW = wide ? 76 : short ? 54 : 66;
+  const maxW = wide ? 76 : short ? 50 : 58;
   hd.style.removeProperty('--cw'); hd.style.removeProperty('--ch');
   if (n <= 12 && !wide) {
     // two neat rows of big cards
