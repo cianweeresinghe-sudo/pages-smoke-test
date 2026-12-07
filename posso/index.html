@@ -175,6 +175,8 @@ label.tog input{width:22px;height:22px;margin-top:2px;accent-color:var(--red);bo
 .hand .c.sel{transform:translateY(-14px) rotate(0deg)!important;box-shadow:0 0 0 3px var(--pink),0 6px 0 rgba(0,0,0,.35)}
 .hand .c.fits{box-shadow:0 0 0 3px #9fd27a,0 3px 0 rgba(0,0,0,.35)}
 .hand .c.fits::before{content:"FITS";position:absolute;top:-12px;left:50%;transform:translateX(-50%);font:6px var(--pf);background:#9fd27a;color:var(--ink);padding:2px 3px;border-radius:2px;z-index:2;white-space:nowrap}
+.c.sel{transform:translateY(-10px);background:#fff;box-shadow:0 0 0 3px var(--pink),0 6px 0 rgba(0,0,0,.35)}
+.sheet .row .c{margin-top:10px}
 .c.new::after{content:"NEW";position:absolute;top:-11px;right:-6px;font:6px var(--pf);background:var(--pink);color:#fff;padding:2px 3px;border-radius:2px}
 .c.dragging{opacity:.92;z-index:30;position:relative;box-shadow:0 0 0 3px var(--pink),6px 10px 0 rgba(0,0,0,.4)!important;transition:none}
 .c.dropL{box-shadow:-6px 0 0 0 var(--pink)!important}.c.dropR{box-shadow:6px 0 0 0 var(--pink)!important}
@@ -1177,7 +1179,7 @@ function broadcast() {
 }
 
 const BOT_NAMES = ['Sister Ruth', 'Zio Franco', 'Nonna Pina'];
-const APP_VERSION = '16';
+const APP_VERSION = '17';
 let myAv = store.get('posso-av', 1 + Math.floor(Math.random() * 6));
 let pace = store.get('posso-pace', 1.6);
 function startSolo(name, nBots, espresso) {
@@ -1746,7 +1748,7 @@ function openGoDown() {
       const r = results[k];
       const cards = r.meld ? r.meld.cards : goDownDraft.groups[k].map(id => byId[id]);
       return h('div', { class: 'slot ' + (r.meld ? 'ok' : goDownDraft.groups[k].length ? 'bad' : ''), onclick: () => { if (!dsel.size) return; goDownDraft.groups[k].push(...dsel); dsel.clear(); render(); } },
-        h('div', { class: 'lbl' }, h('span', { text: `${k + 1}. ${Posso.partName(p)}` }), h('span', { class: 'msg', text: r.meld ? '✓' : (goDownDraft.groups[k].length ? r.err : (dsel.size ? 'tap to add selected' : '')) })),
+        h('div', { class: 'lbl' }, h('span', { text: `${k + 1}. ${Posso.partName(p)}` }), h('span', { class: 'msg', text: r.meld ? '✓' : (goDownDraft.groups[k].length ? r.err : (dsel.size ? `tap to add ${dsel.size} selected` : '')) })),
         h('div', { class: 'cards' }, cards.map(c => cardEl(c, { size: 'mini', onclick: e => { e.stopPropagation(); goDownDraft.groups[k] = goDownDraft.groups[k].filter(id => id !== c.id); render(); } }))));
     });
     const rest = sortHand(mine.filter(c => !placed.has(c.id)));
