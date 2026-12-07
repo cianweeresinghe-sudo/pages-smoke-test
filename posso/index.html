@@ -188,6 +188,7 @@ label.tog input{width:22px;height:22px;margin-top:2px;accent-color:var(--red);bo
 #discardBtn.soft:not(:disabled){background:var(--red2);color:#f3c6c0}
 .actions button.ready{box-shadow:0 0 0 3px var(--gold),0 3px 0 var(--ink)}
 
+.flyer{box-shadow:0 10px 18px rgba(0,0,0,.35)!important}
 /* speech bubble, posso pop */
 .bubble{position:fixed;z-index:15;background:var(--cream2);color:var(--ink);font-size:18px;line-height:1;padding:5px 8px;display:flex;gap:5px;align-items:center;white-space:nowrap;border:2px solid var(--ink);border-radius:12px;box-shadow:3px 3px 0 rgba(0,0,0,.35);pointer-events:none;font-style:italic;animation:bubfade 5s forwards}
 .bubble::before{content:"";position:absolute;top:-9px;left:var(--tail,50%);border:6px solid transparent;border-bottom:5px solid var(--ink);transform:translateX(-50%)}
@@ -1028,17 +1029,64 @@ function cupEl() {
   return d;
 }
 document.getElementById('cup').append(cupEl());
-// ---------- chiptune blips ----------
-let muted = JSON.parse(localStorage.getItem('posso-mute') || 'false'), actx = null;
-function blip(notes) {
-  if (muted) return;
+// ---------- sound: synthesised 8-bit café effects (no audio files) ----------
+let muted = JSON.parse(localStorage.getItem('posso-mute') || 'false'), actx = null, master = null, noiseBuf = null;
+function audio() {
+  if (muted) return null;
   try {
-    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
-    let t = actx.currentTime;
-    for (const [f, d] of notes) { const o = actx.createOscillator(), g = actx.createGain(); o.type = 'square'; o.frequency.value = f; g.gain.value = .05; o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + d); t += d; }
-  } catch {}
+    if (!actx) {
+      actx = new (window.AudioContext || window.webkitAudioContext)();
+      master = actx.createGain(); master.gain.value = 0.22;
+      const comp = actx.createDynamicsCompressor(); master.connect(comp); comp.connect(actx.destination);
+      noiseBuf = actx.createBuffer(1, actx.sampleRate * 0.5, actx.sampleRate);
+      const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    }
+    if (actx.state === 'suspended') actx.resume();
+    return actx;
+  } catch { return null; }
 }
-const SFX = { turn: [[660, .07], [880, .09]], posso: [[523, .06], [659, .06], [784, .06], [1047, .12]], out: [[523, .1], [659, .1], [784, .1], [1047, .25]], card: [[440, .03]] };
+// unlock audio on the first touch (iOS needs a user gesture)
+['pointerdown', 'keydown'].forEach(ev => window.addEventListener(ev, () => { if (!muted) audio(); }, { once: true, passive: true }));
+function tone(f, at, dur, { type = 'square', vol = 0.35, slide = 0, attack = 0.004 } = {}) {
+  const o = actx.createOscillator(), g = actx.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, at);
+  if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, f * slide), at + dur);
+  g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(vol, at + attack); g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+  o.connect(g); g.connect(master); o.start(at); o.stop(at + dur + 0.02);
+}
+function noise(at, dur, { freq = 2500, q = 0.8, vol = 0.5, sweep = 0.5, type = 'bandpass' } = {}) {
+  const src = actx.createBufferSource(), f = actx.createBiquadFilter(), g = actx.createGain();
+  src.buffer = noiseBuf; f.type = type; f.Q.value = q;
+  f.frequency.setValueAtTime(freq, at); f.frequency.exponentialRampToValueAtTime(Math.max(80, freq * sweep), at + dur);
+  g.gain.setValueAtTime(vol, at); g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+  src.connect(f); f.connect(g); g.connect(master); src.start(at); src.stop(at + dur + 0.02);
+}
+const N = n => 440 * Math.pow(2, (n - 69) / 12); // MIDI note → Hz
+const SOUNDS = {
+  draw: t0 => { noise(t0, 0.09, { freq: 3200, sweep: 0.4, vol: 0.45 }); tone(1400, t0 + 0.05, 0.03, { type: 'triangle', vol: 0.12 }); },
+  take: t0 => { noise(t0, 0.08, { freq: 2200, sweep: 0.5, vol: 0.4 }); tone(660, t0 + 0.04, 0.05, { type: 'triangle', vol: 0.18 }); },
+  discard: t0 => { noise(t0, 0.07, { freq: 1400, sweep: 0.3, vol: 0.55, type: 'lowpass', q: 0.5 }); tone(150, t0 + 0.02, 0.07, { vol: 0.25, slide: 0.6 }); },
+  deal: t0 => { noise(t0, 0.045, { freq: 4200, sweep: 0.5, vol: 0.3 }); },
+  pip: t0 => { tone(N(84), t0, 0.04, { vol: 0.18 }); },
+  put: t0 => { tone(N(79), t0, 0.05, { type: 'triangle', vol: 0.3 }); tone(N(86), t0 + 0.05, 0.08, { type: 'triangle', vol: 0.3 }); noise(t0, 0.05, { freq: 2600, vol: 0.25 }); },
+  turn: t0 => { tone(N(81), t0, 0.16, { type: 'triangle', vol: 0.32 }); tone(N(88), t0 + 0.1, 0.32, { type: 'triangle', vol: 0.28 }); },
+  posso: t0 => { [72, 76, 79, 84].forEach((n, i) => tone(N(n), t0 + i * 0.055, 0.09, { vol: 0.22 })); tone(N(84), t0 + 0.24, 0.28, { vol: 0.2, slide: 1.06 }); noise(t0 + 0.22, 0.12, { freq: 1800, vol: 0.2 }); },
+  yes: t0 => { tone(N(76), t0, 0.08, { vol: 0.2 }); tone(N(83), t0 + 0.08, 0.16, { vol: 0.2 }); },
+  no: t0 => { tone(N(71), t0, 0.1, { vol: 0.2 }); tone(N(64), t0 + 0.1, 0.22, { vol: 0.2, slide: 0.92 }); },
+  down: t0 => { [67, 71, 74, 79, 83].forEach((n, i) => tone(N(n), t0 + i * 0.06, 0.14, { type: 'triangle', vol: 0.3 })); [91, 95].forEach((n, i) => tone(N(n), t0 + 0.32 + i * 0.05, 0.12, { vol: 0.08 })); },
+  // a few bars of tarantella when somebody goes out
+  out: t0 => {
+    const mel = [[76, 1], [76, 1], [77, 1], [76, 1], [74, 1], [72, 1], [71, 2], [69, 1], [71, 1], [72, 1], [74, 1], [76, 3]];
+    let tt = t0; const b = 0.085;
+    mel.forEach(([n, l]) => { tone(N(n), tt, b * l * 0.9, { vol: 0.2 }); tt += b * l; });
+    [45, 52, 45, 52, 45, 52, 45, 57].forEach((n, i) => tone(N(n), t0 + i * b * 2, b * 1.6, { type: 'triangle', vol: 0.3 }));
+  },
+  lose: t0 => { [67, 66, 65, 64].forEach((n, i) => tone(N(n), t0 + i * 0.16, i === 3 ? 0.5 : 0.15, { type: 'triangle', vol: 0.28, slide: i === 3 ? 0.94 : 0 })); },
+  tick: t0 => { tone(2000, t0, 0.02, { vol: 0.1 }); },
+};
+function sfx(name, delay = 0) { if (!audio() || !SOUNDS[name]) return; try { SOUNDS[name](actx.currentTime + 0.01 + delay); } catch {} }
+const SFX = { turn: 'turn', posso: 'posso', out: 'out', card: 'pip' };
+const blip = name => sfx(name);
 const muteBtn = document.getElementById('muteBtn');
 const muteBtn2 = document.getElementById('muteBtn2');
 const setMute = () => { muteBtn.textContent = muteBtn2.textContent = muted ? '×♪' : '♪'; };
@@ -1179,7 +1227,7 @@ function broadcast() {
 }
 
 const BOT_NAMES = ['Sister Ruth', 'Zio Franco', 'Nonna Pina'];
-const APP_VERSION = '17';
+const APP_VERSION = '18';
 let myAv = store.get('posso-av', 1 + Math.floor(Math.random() * 6));
 let pace = store.get('posso-pace', 1.6);
 function startSolo(name, nBots, espresso) {
@@ -1255,6 +1303,7 @@ document.addEventListener('visibilitychange', () => {
 });
 
 function send(a) {
+  if (a && (a.type === 'answer')) sfx(a.yes ? 'yes' : 'no');
   if (isHost) { const e = hostApply(myId, a); if (e) toast(e); }
   else if (hostConn && hostConn.open) hostConn.send({ t: 'act', a });
   else toast('Not connected yet');
@@ -1282,8 +1331,85 @@ function sortHand(cards) {
     : a.r - b.r || SUIT_ORD[a.s] - SUIT_ORD[b.s]));
 }
 
+// ---------- card movement animations ----------
+const calmMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let lastFeedN = null;
+function rectOf(el) { if (!el) return null; const r = el.getBoundingClientRect(); return r.width ? r : null; }
+function snapRects() {
+  const hand = {}; document.querySelectorAll('#hand .c[data-id]').forEach(el => { hand[el.dataset.id] = el.getBoundingClientRect(); });
+  return { hand, pile: rectOf($('pile').firstElementChild), stack: rectOf($('stack')) };
+}
+function seatRect(i) { const s = document.querySelector(`#players .seat[data-seat="${i}"] .av`); return rectOf(s); }
+function fly(card, from, to, { delay = 0, dur = 380, back = false, spin = 0, hide = null } = {}) {
+  if (!from || !to || calmMotion) return;
+  const el = back ? h('div', { class: 'back flyer' }) : cardEl(card, { size: 'big' });
+  el.classList.add('flyer');
+  Object.assign(el.style, { position: 'fixed', left: from.left + 'px', top: from.top + 'px', width: from.width + 'px', height: from.height + 'px', margin: 0, zIndex: 40, pointerEvents: 'none', opacity: delay ? 0 : 1 });
+  document.body.append(el);
+  if (hide) hide.style.visibility = 'hidden';
+  const dx = to.left + to.width / 2 - (from.left + from.width / 2), dy = to.top + to.height / 2 - (from.top + from.height / 2);
+  const sc = Math.max(0.35, Math.min(1.6, to.width / from.width));
+  const anim = el.animate([
+    { transform: 'translate(0,0) rotate(0deg) scale(1)', opacity: 1 },
+    { transform: `translate(${dx * 0.55}px,${dy * 0.55 - 26}px) rotate(${spin * 0.6}deg) scale(${(1 + sc) / 2 * 1.06})`, opacity: 1, offset: 0.55 },
+    { transform: `translate(${dx}px,${dy}px) rotate(${spin}deg) scale(${sc})`, opacity: 1 }],
+    { duration: dur, delay, easing: 'cubic-bezier(.25,.7,.25,1)', fill: 'both' });
+  anim.onfinish = () => { el.remove(); if (hide) hide.style.visibility = ''; };
+}
+function animateFeed(prev, v, snap) {
+  const feed = v.feed || [];
+  const maxN = feed.length ? feed[feed.length - 1].n : 0;
+  if (lastFeedN === null || !prev || prev.round !== v.round) { lastFeedN = maxN; return; }
+  const news = feed.filter(f => f.n > lastFeedN); lastFeedN = Math.max(lastFeedN, maxN);
+  if (!news.length) return;
+  const me = v.me, pileEl = $('pile').firstElementChild, pileNow = rectOf(pileEl), stackNow = rectOf($('stack')) || snap.stack;
+  const handEl = id => document.querySelector(`#hand .c[data-id="${id}"]`);
+  const tableR = rectOf($('table'));
+  let d = 0;
+  for (const f of news.slice(-4)) {
+    const seatR = seatRect(f.seat), c = f.cards && f.cards[0];
+    if (f.k === 'draw') {
+      const tgtEl = f.seat === me && v.lastDrawn && v.lastDrawn.seat === me ? handEl(v.lastDrawn.id) : null;
+      fly(null, snap.stack || stackNow, rectOf(tgtEl) || seatR, { back: true, delay: d, spin: -8, hide: tgtEl }); sfx('draw', d / 1000);
+    } else if (f.k === 'take' || f.k === 'no') {
+      const tgtEl = f.seat === me && c ? handEl(c.id) : null;
+      fly(c, snap.pile || pileNow, rectOf(tgtEl) || seatR, { delay: d, spin: 6, hide: tgtEl }); sfx('take', d / 1000);
+    } else if (f.k === 'discard') {
+      const from = f.seat === me && c && snap.hand[c.id] ? snap.hand[c.id] : seatR;
+      fly(c, from, pileNow, { delay: d, spin: 10, hide: pileEl, dur: 340 }); sfx('discard', (d + 250) / 1000);
+    } else if (f.k === 'yes') {
+      const to = seatRect(f.to);
+      fly(c, snap.pile || pileNow, to, { delay: d, spin: -10 }); fly(null, snap.stack || stackNow, to, { back: true, delay: d + 140, spin: 8 });
+      sfx('yes', d / 1000); sfx('take', (d + 150) / 1000);
+    } else if (f.k === 'posso') {
+      sfx('posso', d / 1000);
+    } else if (f.k === 'down' || f.k === 'put') {
+      (f.cards || []).slice(0, 6).forEach((cc, k) => fly(cc, f.seat === me && snap.hand[cc.id] ? snap.hand[cc.id] : seatR, tableR && { left: tableR.left + tableR.width / 2 - 20, top: tableR.top + 30, width: 30, height: 42 }, { delay: d + k * 50, dur: 420, spin: 4 }));
+      sfx(f.k === 'down' ? 'down' : 'put', d / 1000);
+    } else if (f.k === 'out') {
+      sfx(f.seat === me ? 'out' : 'lose', d / 1000);
+    }
+    d += 160;
+  }
+}
+// deal: your cards fly in from the stack one by one; a few backs go to each other player
+function animateDeal(v) {
+  if (calmMotion) return;
+  const st = rectOf($('stack')); if (!st) return;
+  const cards = [...document.querySelectorAll('#hand .c[data-id]')];
+  cards.forEach((el, k) => {
+    const r = el.getBoundingClientRect();
+    const dx = st.left - r.left, dy = st.top - r.top;
+    el.animate([{ transform: `translate(${dx}px,${dy}px) rotate(-12deg) scale(.8)`, opacity: 0 }, { transform: `translate(${dx}px,${dy}px) rotate(-12deg) scale(.8)`, opacity: 1, offset: .01 }, { transform: getComputedStyle(el).transform === 'none' ? 'none' : getComputedStyle(el).transform, opacity: 1 }],
+      { duration: 420, delay: 250 + k * 70, easing: 'cubic-bezier(.25,.7,.25,1)', fill: 'backwards' });
+    sfx('deal', (250 + k * 70) / 1000);
+  });
+  v.seats.forEach((p, i) => { if (i === v.me || p.phantom) return; for (let k = 0; k < 3; k++) fly(null, st, seatRect(i), { back: true, delay: 200 + k * 110 + i * 40, dur: 360, spin: 15 }); });
+}
+
 function receiveView(v) {
   const prev = view; view = v;
+  const snap = document.getElementById('hand') && !$('game').classList.contains('hidden') ? snapRects() : { hand: {} };
   timerBase = v.timeLeft != null ? { left: v.timeLeft, at: Date.now() } : null;
   if (v.phase === 'lobby') { show('lobby'); renderLobby(); return; }
   show('game');
@@ -1298,11 +1424,12 @@ function receiveView(v) {
   const downNow = !!(v.down && v.down[v.me]), dk = v.round + ':' + v.hand;
   if (downNow && wasDown.key === dk && !wasDown.d && !store.get('posso-dump-help')) { store.set('posso-dump-help', true); setTimeout(openDumpHelp, 400); }
   wasDown = { key: dk, d: downNow };
-  if (myTurn && !lastTurnMine) { blip(SFX.turn); if (navigator.vibrate) navigator.vibrate(60); }
-  if (v.posso && (!prev || !prev.posso)) blip(SFX.posso);
-  if (prev && prev.phase !== v.phase && (v.phase === 'handOver' || v.phase === 'gameOver')) blip(SFX.out);
+  if (myTurn && !lastTurnMine) { sfx('turn', 0.35); if (navigator.vibrate) navigator.vibrate(60); }
   lastTurnMine = myTurn;
+  const newHand = !prev || prev.round !== v.round || prev.hand !== v.hand || prev.phase === 'lobby';
   renderGame();
+  if (newHand) lastFeedN = null;
+  animateFeed(prev, v, snap);
   const key = v.phase + v.round;
   if ((v.phase === 'handOver' || v.phase === 'gameOver') && lastPhaseKey !== key) openHandOver();
   if ((v.phase === 'draw' || v.phase === 'play') && introSeen !== v.round + ':' + v.hand && v.feed && v.feed.length < 2) { introSeen = v.round + ':' + v.hand; openIntro(); }
@@ -1595,7 +1722,7 @@ function openIntro() {
   const runs = req.parts.filter(p => p.t === 'run').length;
   if (isHost) holdBots = true;
   const first = v.seats[v.turn], firstName = v.turn === v.me ? 'You go' : `${first.name} goes`;
-  const go = () => { closeModal(); if (holdBots) { holdBots = false; broadcast(); } };
+  const go = () => { closeModal(); setTimeout(() => animateDeal(view), 30); if (holdBots) { holdBots = false; setTimeout(broadcast, 1400); } };
   openModal('intro',
     h('div', { class: 'intro-hd' }, h('span', { class: 'intro-hand', text: `HAND ${v.round} OF ${v.plan.length}` }), h('span', { class: 'intro-cards', text: `${req.cards} cards each` })),
     h('h2', { text: last ? 'The last hand!' : 'Your target' }),
@@ -1635,12 +1762,14 @@ function renderFeed(v) {
     f.cards && f.cards.length > 8 ? h('span', { text: '…' }) : null)));
 }
 
+let lastTick = 0;
 function tickTimer() {
   const el = $('timer');
   if (!timerBase || !view || (view.phase !== 'draw' && view.phase !== 'play')) { el.classList.add('hidden'); return; }
   const s = Math.max(0, Math.ceil((timerBase.left - (Date.now() - timerBase.at)) / 1000));
   el.textContent = s + 's'; el.classList.remove('hidden');
   el.classList.toggle('low', s <= 10 && view.turn === view.me);
+  if (view.turn === view.me && s <= 5 && s > 0 && s !== lastTick) { lastTick = s; sfx('tick'); }
 }
 setInterval(tickTimer, 250);
 
