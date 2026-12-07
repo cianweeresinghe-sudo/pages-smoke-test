@@ -1227,7 +1227,7 @@ function broadcast() {
 }
 
 const BOT_NAMES = ['Sister Ruth', 'Zio Franco', 'Nonna Pina'];
-const APP_VERSION = '18';
+const APP_VERSION = '19';
 let myAv = store.get('posso-av', 1 + Math.floor(Math.random() * 6));
 let pace = store.get('posso-pace', 1.6);
 function startSolo(name, nBots, espresso) {
@@ -1589,9 +1589,10 @@ function renderGame() {
 }
 function fanHand() {
   const hd = $('hand'), cards = [...hd.children], n = cards.length; if (!n) return;
-  const W = hd.clientWidth - 8, wide = matchMedia('(min-width:900px) and (orientation:landscape)').matches;
+  hd.style.maxWidth = ''; hd.style.margin = '';
+  const W = hd.clientWidth - 8, wide = matchMedia('(min-width:900px) and (orientation:landscape)').matches, roomy = W > 600;
   const short = innerHeight < 760;
-  const maxW = wide ? 76 : short ? 50 : 58;
+  const maxW = wide ? 76 : roomy ? 80 : short ? 46 : 58;
   hd.style.removeProperty('--cw'); hd.style.removeProperty('--ch');
   if (n <= 12 && !wide) {
     // two neat rows of big cards
@@ -1600,8 +1601,8 @@ function fanHand() {
     cards.forEach(c => { let x = 0; for (const ch of c.dataset.id || '') x = (x * 31 + ch.charCodeAt(0)) % 997; c.style.setProperty('--tilt', ((x % 5) - 2) * 0.8 + 'deg'); });
     hd.style.maxWidth = (per * (cw + 6) + 10) + 'px'; hd.style.margin = '0 auto';
   } else {
-    const cw = wide ? 64 : short ? 44 : 50;
-    const rows = !wide && n > 12 ? 2 : 1, per = Math.ceil(n / rows);
+    const cw = wide ? 64 : roomy ? 66 : short ? 44 : 50;
+    const rows = (!wide && n > 12) || (wide && n > 20) ? 2 : 1, per = Math.ceil(n / rows);
     hd.className = 'hand fan' + (rows > 1 ? ' two' : ''); hd.style.maxWidth = ''; hd.style.setProperty('--cw', cw + 'px'); hd.style.setProperty('--ch', Math.round(cw * 1.42) + 'px');
     const step = per > 1 ? Math.min(cw + 4, (W - cw) / (per - 1)) : 0;
     cards.forEach((c, k) => { c.style.marginLeft = k % per === 0 ? '0' : (step - cw) + 'px'; c.style.removeProperty('--tilt'); });
