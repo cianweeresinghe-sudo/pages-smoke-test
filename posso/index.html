@@ -205,6 +205,16 @@ label.tog input{width:22px;height:22px;margin-top:2px;accent-color:var(--red);bo
 .gotag{font:6px var(--pf);background:var(--gold);color:var(--ink);padding:3px 5px;border-radius:4px;letter-spacing:.5px}
 .seat:not(.turn) .gotag{display:none}
 @media (prefers-reduced-motion:reduce){.yturn,#game.myturn .handwrap{animation:none}}
+.morepill{position:absolute;left:50%;transform:translateX(-50%);z-index:5;font:8px/1 var(--pf);padding:7px 10px;border-radius:20px;background:var(--gold);color:var(--ink);border:2px solid var(--ink);box-shadow:0 3px 0 var(--ink);text-transform:none;white-space:nowrap}
+.morepill#moreUp{top:6px}
+.morepill.down{animation:nudge 1.6s ease-in-out infinite}
+@keyframes nudge{50%{transform:translate(-50%,3px)}}
+.table.fade-below .melds{-webkit-mask-image:linear-gradient(#000 78%,transparent);mask-image:linear-gradient(#000 78%,transparent)}
+.table.fade-above .melds{-webkit-mask-image:linear-gradient(transparent,#000 18%);mask-image:linear-gradient(transparent,#000 18%)}
+.table.fade-above.fade-below .melds{-webkit-mask-image:linear-gradient(transparent,#000 15%,#000 80%,transparent);mask-image:linear-gradient(transparent,#000 15%,#000 80%,transparent)}
+.melds{scrollbar-width:thin;scrollbar-color:var(--gold) transparent}
+.melds::-webkit-scrollbar{width:6px}.melds::-webkit-scrollbar-thumb{background:var(--gold);border-radius:3px}
+@media (prefers-reduced-motion:reduce){.morepill.down{animation:none}}
 /* speech bubble, posso pop */
 .bubble{position:fixed;z-index:15;background:var(--cream2);color:var(--ink);font-size:18px;line-height:1;padding:5px 8px;display:flex;gap:5px;align-items:center;white-space:nowrap;border:2px solid var(--ink);border-radius:12px;box-shadow:3px 3px 0 rgba(0,0,0,.35);pointer-events:none;font-style:italic;animation:bubfade 5s forwards}
 .bubble::before{content:"";position:absolute;top:-9px;left:var(--tail,50%);border:6px solid transparent;border-bottom:5px solid var(--ink);transform:translateX(-50%)}
@@ -365,6 +375,8 @@ table.sc tr.tot td{border-top:3px solid var(--ink);color:var(--red)}
   <div class="players" id="players"></div>
   <div class="table">
     <div class="melds" id="table"></div>
+    <button class="morepill hidden" id="moreUp">▲ <span></span></button>
+    <button class="morepill down hidden" id="moreDown">▼ <span></span></button>
     <div class="ppop hidden" id="ppop"></div>
     <div class="dock">
       <img class="prop p-left" src="art/espresso.webp" alt="">
@@ -1243,7 +1255,7 @@ function broadcast() {
 }
 
 const BOT_NAMES = ['Sister Ruth', 'Zio Franco', 'Nonna Pina'];
-const APP_VERSION = '23';
+const APP_VERSION = '24';
 let myAv = store.get('posso-av', 1 + Math.floor(Math.random() * 6));
 let pace = store.get('posso-pace', 1.6);
 function startSolo(name, nBots, espresso) {
@@ -1574,6 +1586,7 @@ function renderGame() {
     h('div', { class: cls, onclick: canPut ? () => { if (!ok) { toast(selCards.length === 1 ? `${Posso.cardTxt(selCards[0])} doesn't fit that group` : "Those don't all fit that group"); return; } send({ type: 'putDown', meld: m.id, ids: [...sel] }); sel.clear(); } : null },
       m.cards.map(c => cardEl(c, { size: 'mini' })), ok ? h('span', { class: 'addhere', text: '+ add here' }) : null)));
   }));
+  requestAnimationFrame(updateMeldScroll);
   // stack & pile
   const canDraw = myTurn && v.phase === 'draw' && !v.posso;
   $('stackCt').textContent = v.stackCount;
@@ -1623,6 +1636,23 @@ function renderGame() {
   $('discardBtn').textContent = one ? `Discard ${Posso.cardTxt(one)}` : 'Discard';
   $('discardBtn').classList.toggle('soft', playing && !one);
 }
+function updateMeldScroll() {
+  const m = $('table'); if (!m) return;
+  const box = m.getBoundingClientRect(), rows = [...m.querySelectorAll('.mrow')];
+  const below = rows.filter(r => r.getBoundingClientRect().bottom > box.bottom + 4).length;
+  const above = rows.filter(r => r.getBoundingClientRect().top < box.top - 4).length;
+  const tbl = m.parentElement, dock = tbl.querySelector('.dock');
+  tbl.classList.toggle('fade-below', below > 0); tbl.classList.toggle('fade-above', above > 0);
+  const dn = $('moreDown'), up = $('moreUp');
+  dn.classList.toggle('hidden', !below); up.classList.toggle('hidden', !above);
+  dn.lastChild.textContent = `${below} more group${below === 1 ? '' : 's'} – scroll`;
+  up.lastChild.textContent = `${above} above`;
+  dn.style.bottom = ((dock ? dock.offsetHeight : 0) + 6) + 'px';
+}
+$('table').addEventListener('scroll', () => requestAnimationFrame(updateMeldScroll), { passive: true });
+$('moreDown').onclick = () => $('table').scrollBy({ top: $('table').clientHeight * 0.75, behavior: 'smooth' });
+$('moreUp').onclick = () => $('table').scrollBy({ top: -$('table').clientHeight * 0.75, behavior: 'smooth' });
+window.addEventListener('resize', () => requestAnimationFrame(updateMeldScroll));
 function fanHand() {
   const hd = $('hand'), cards = [...hd.children], n = cards.length; if (!n) return;
   hd.style.maxWidth = ''; hd.style.margin = '';
