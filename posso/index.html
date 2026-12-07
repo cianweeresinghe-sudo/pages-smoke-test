@@ -86,7 +86,7 @@ label.tog input{width:22px;height:22px;margin-top:2px;accent-color:var(--red);bo
 .timer{font:10px var(--pf);color:var(--ink);background:var(--gold);padding:6px 5px;border-radius:4px}
 .timer.low{background:var(--red);color:#fff;animation:blink .5s infinite steps(2)}
 @keyframes blink{50%{opacity:.5}}
-.tstrip{display:flex;align-items:center;gap:8px;width:auto;margin:2px 10px 4px;padding:7px 12px;background:var(--cream2);color:var(--ink);text-transform:none;font:20px/1 var(--vt);
+.tstrip{display:flex;align-items:center;gap:8px;width:100%;margin:4px 0 4px;padding:7px 12px;background:var(--cream2);color:var(--ink);text-transform:none;font:20px/1 var(--vt);
  border:3px solid var(--ink);border-radius:10px;box-shadow:0 3px 0 var(--red2);text-align:left}
 .tstrip:active{transform:none}
 .tstrip .tl{font:8px var(--pf);color:var(--red);flex:0 0 auto}
@@ -127,7 +127,7 @@ label.tog input{width:22px;height:22px;margin-top:2px;accent-color:var(--red);bo
 .table.busy .dock .prop{display:none}
 .dock .p-left{left:6px;width:76px}.dock .p-right{right:4px;width:70px}.dock .p-right2{right:58px;width:52px}
 .pilebox{display:flex;flex-direction:column;align-items:center;gap:4px;font:7px var(--pf);color:var(--cream);text-transform:uppercase;position:relative;z-index:2}
-.tapme{color:var(--gold)!important}.tapme::after{content:' ▲ TAP'}
+.tapme{color:var(--cream)!important}.tapme::after{content:' ▲'}
 #pileN.dropme{color:var(--pink)!important}
 
 /* cards */
@@ -232,6 +232,10 @@ table.sc tr.tot td{border-top:3px solid var(--ink);color:var(--red)}
 .rtitle{font:9px/1.5 var(--pf);color:var(--ink);margin-bottom:3px}
 .rcards{display:flex;flex-wrap:wrap;gap:3px;margin-top:6px;margin-right:10px}.rstep .rcards{display:inline-flex}
 .rposso{display:inline-block;font:10px var(--pf);background:var(--red);color:#fff;padding:8px 10px;border-radius:8px;box-shadow:2px 2px 0 var(--ink)}
+/* start-of-hand intro */
+.intro-hd{display:flex;justify-content:space-between;align-items:center;margin-top:6px}
+.intro-hand{font:10px var(--pf);background:var(--red);color:var(--cream2);padding:6px 8px;border-radius:6px}
+.intro-cards{font:9px var(--pf);color:#6b5034}
 /* incoming Posso sheet */
 .posso-in{display:grid;grid-template-columns:42% 1fr;gap:6px 10px;align-items:center}
 .posso-in .shout{width:100%;height:auto}
@@ -262,8 +266,8 @@ table.sc tr.tot td{border-top:3px solid var(--ink);color:var(--red)}
 /* wide / landscape: side column of players */
 @media (min-width:900px) and (orientation:landscape){
  :root{--cw:58px;--ch:82px}
- #game{display:grid;grid-template-columns:260px 1fr;grid-template-rows:auto auto 1fr auto;grid-template-areas:"top top" "strip strip" "pl tbl" "hand hand"}
- #game>.top{grid-area:top}#game>.tstrip{grid-area:strip}#game>.players{grid-area:pl;flex-direction:column;overflow-y:auto;overflow-x:hidden;padding:6px 10px}
+ #game{display:grid;grid-template-columns:260px 1fr;grid-template-rows:auto 1fr auto;grid-template-areas:"top top" "pl tbl" "hand hand"}
+ #game>.top{grid-area:top}#game>.players{grid-area:pl;flex-direction:column;overflow-y:auto;overflow-x:hidden;padding:6px 10px}
  #game>.table{grid-area:tbl}#game>.handwrap{grid-area:hand;max-width:980px;width:100%;margin:0 auto}
  .seat{flex:0 0 auto;display:grid;grid-template-columns:58px 1fr;grid-template-rows:auto auto;column-gap:10px;row-gap:4px;align-items:center;justify-items:start;padding:8px 10px;text-align:left}
  .seat .av{grid-row:1/3}
@@ -333,7 +337,6 @@ table.sc tr.tot td{border-top:3px solid var(--ink);color:var(--red)}
     <button class="icon" id="rulesBtn2">?</button>
     <button class="icon" id="scoresBtn">Scores</button>
   </div>
-  <button class="tstrip" id="target"></button>
   <div class="players" id="players"></div>
   <div class="table">
     <div class="melds" id="table"></div>
@@ -348,6 +351,7 @@ table.sc tr.tot td{border-top:3px solid var(--ink);color:var(--red)}
     </div>
   </div>
   <div class="handwrap">
+    <button class="tstrip" id="target"></button>
     <div id="hint"></div>
     <div class="handbar"><span id="handInfo"></span><span class="sp"></span><button class="ghost hidden" id="clearSel">Clear ✕</button></div>
     <div class="hand" id="hand"></div>
@@ -355,6 +359,8 @@ table.sc tr.tot td{border-top:3px solid var(--ink);color:var(--red)}
       <button class="go" id="downBtn">Go down</button>
       <button id="sortBtn">Sort ⇅</button>
       <button class="primary" id="discardBtn">Discard</button>
+      <button class="hidden" id="resultsBtn">Results</button>
+      <button class="go hidden" id="nextBtn">Next hand ▶</button>
     </div>
   </div>
   <div class="tablecloth"></div>
@@ -1146,7 +1152,7 @@ function broadcast() {
   });
   // computer players
   clearTimeout(botT);
-  if (state.seats && (state.phase === 'draw' || state.phase === 'play')) {
+  if (state.seats && (state.phase === 'draw' || state.phase === 'play') && !holdBots) {
     const cur = state.seats[state.turn];
     if (cur.bot) {
       botT = setTimeout(() => {
@@ -1257,7 +1263,7 @@ let wakeLock = null;
 async function keepAwake() { try { if ('wakeLock' in navigator && !wakeLock) { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => wakeLock = null); } } catch {} }
 
 // ---------- local UI state ----------
-let wasDown = { key: '', d: false };
+let wasDown = { key: '', d: false }, introSeen = '', holdBots = false;
 let order = [], sel = new Set(), sortMode = store.get('posso-sort', 'suit'), lastPhaseKey = '', lastTurnMine = false, goDownDraft = null;
 const SUIT_ORD = { S: 0, H: 1, C: 2, D: 3, J: 4 };
 function sortHand(cards) {
@@ -1290,6 +1296,7 @@ function receiveView(v) {
   renderGame();
   const key = v.phase + v.round;
   if ((v.phase === 'handOver' || v.phase === 'gameOver') && lastPhaseKey !== key) openHandOver();
+  if ((v.phase === 'draw' || v.phase === 'play') && introSeen !== v.round + ':' + v.hand && v.feed && v.feed.length < 2) { introSeen = v.round + ':' + v.hand; openIntro(); }
   if (v.phase !== 'handOver' && v.phase !== 'gameOver' && modalKind === 'handover') closeModal();
   if (modalKind === 'posso' && !(v.posso && v.turn === v.me)) closeModal();
   if (v.posso && v.turn === v.me && modalKind !== 'posso') openPossoAnswer();
@@ -1345,7 +1352,7 @@ function gameHint(v) {
   const me = v.me, myTurn = v.turn === me, tn = v.seats[v.turn].name;
   if (v.phase === 'draw') {
     if (v.posso) return [`${v.posso.caller === me ? 'You' : v.seats[v.posso.caller].name} shouted Posso! Waiting for ${myTurn ? 'you' : tn}…`, myTurn];
-    if (myTurn) return [v.deadPile ? '▶ Your turn: draw from the stack (dead card)' : '▶ Your turn: tap the stack or the pile', true];
+    if (myTurn) return [v.deadPile ? '▶ Your turn: draw from the stack (dead card)' : '▶ Your turn: choose a card from the stack or the pile', true];
     return [`${tn} is drawing…`, false];
   }
   if (v.phase === 'play') {
@@ -1362,8 +1369,8 @@ function gameHint(v) {
       return ['▶ Nothing fits the table yet. Pick a card to <b>DISCARD</b> to end your turn', true];
     }
     if (targetReady(v)) return ['▶ You can <b class="gd">GO DOWN</b> now! Or pick a card to <b>DISCARD</b>', true];
-    if (Posso.REQS[v.hand].allOut) return ['▶ Not ready yet: tap a card, then <b>DISCARD</b> to end your turn', true];
-    return [sel.size === 1 ? '▶ Now tap <b>DISCARD</b> or the pile to end your turn' : '▶ Not ready to go down: drag a card you don\'t need onto the pile, or tap it then <b>DISCARD</b>', true];
+    if (Posso.REQS[v.hand].allOut) return ['▶ You can\'t go down yet, so just <b>DISCARD</b> a card', true];
+    return [sel.size === 1 ? '▶ Now tap <b>DISCARD</b> to end your turn' : '▶ You can\'t go down yet, so just <b>DISCARD</b> a card', true];
   }
   return ['Hand over', false];
 }
@@ -1398,7 +1405,7 @@ function renderGame() {
   // stack & pile
   const canDraw = myTurn && v.phase === 'draw' && !v.posso;
   $('stackCt').textContent = v.stackCount;
-  $('stack').classList.toggle('glow', canDraw);
+  $('stack').classList.remove('glow');
   $('stack').onclick = canDraw ? () => send({ type: 'draw', from: 'stack' }) : null;
   $('stackN').textContent = 'stack'; $('stackN').classList.toggle('tapme', canDraw);
   const pile = $('pile');
@@ -1408,7 +1415,7 @@ function renderGame() {
   pile.replaceChildren(v.pileTop ? cardEl(v.pileTop, { size: 'big' }) : h('div', { class: 'back', style: 'opacity:.25' }));
   pile.onclick = pileOk ? () => send({ type: 'draw', from: 'pile' }) : dropOk ? doDiscard : null;
   pile.classList.toggle('tap', !!(pileOk || dropOk));
-  if ((pileOk || dropOk) && pile.firstChild) pile.firstChild.classList.add('glow', 'tap');
+  if (dropOk && pile.firstChild) pile.firstChild.classList.add('glow', 'tap'); else if (pileOk && pile.firstChild) pile.firstChild.classList.add('tap');
   $('pileN').textContent = dropOk ? '▲ tap to discard' : v.deadPile ? 'dead card' : 'pile'; $('pileN').classList.toggle('tapme', !!pileOk); $('pileN').classList.toggle('dropme', !!dropOk);
   const canPosso = v.phase === 'draw' && !myTurn && v.pileTop && !v.possoLock && !(v.rules.noPossoDown && v.down[me]) && (!v.posso || ((me - v.turn + v.seats.length) % v.seats.length) < ((v.posso.caller - v.turn + v.seats.length) % v.seats.length));
   $('possoBtn').classList.add('hidden');
@@ -1424,6 +1431,17 @@ function renderGame() {
   $('handInfo').textContent = `${mine.length} cards · ${pts} pts`;
   $('clearSel').classList.toggle('hidden', !sel.size);
   const playing = myTurn && v.phase === 'play';
+  const over = v.phase === 'handOver' || v.phase === 'gameOver', host = v.hostId === myId;
+  ['sortBtn', 'discardBtn', 'target'].forEach(id => $(id).classList.toggle('hidden', over));
+  $('resultsBtn').classList.toggle('hidden', !over);
+  $('nextBtn').classList.toggle('hidden', !over);
+  if (over) {
+    $('downBtn').classList.add('hidden');
+    $('nextBtn').disabled = !host;
+    $('nextBtn').textContent = !host ? 'Waiting for host…' : v.phase === 'gameOver' ? 'New game ▶' : `Deal hand ${v.round + 1} ▶`;
+    $('hint').innerHTML = v.phase === 'gameOver' ? '▶ Game over. See the results, or start a new game' : (host ? '▶ Hand over. Deal the next hand when everyone\'s ready' : '▶ Hand over. Waiting for the host to deal');
+    return;
+  }
   $('downBtn').classList.toggle('hidden', !!v.down[me]);
   $('downBtn').disabled = !playing;
   const ready = playing && !v.down[me] && targetReady(v);
@@ -1470,7 +1488,7 @@ function renderPossoPop(v, can) {
   const nextName = v.seats[v.turn].name;
   el.replaceChildren(...[
     h('img', { class: 'shout', src: shoutArt(null), alt: '' }),
-    h('div', { class: 'who', text: `${who} threw away` }),
+    h('div', { class: 'who', text: last ? `${who} threw away` : 'First card on the pile' }),
     h('div', { class: 'cardline' }, cardEl(card, { size: 'big' }), useful ? h('div', { class: 'useful', text: 'USEFUL FOR YOU' }) : null),
     h('div', { class: 'note', text: `Shout before ${nextName} draws. You get it plus a mystery card.` }),
     h('div', { class: 'btns' },
@@ -1562,6 +1580,25 @@ function openDumpHelp() {
     h('div', { class: 'rtitle', text: '2s and jokers go anywhere' }),
     h('div', { text: 'Cards that fit are marked FITS in your hand. Tap one, then tap the green group. Finish your turn by discarding one, unless your last card went on a group: then you\'ve won the hand.' }),
     h('button', { class: 'primary', onclick: closeModal }, 'Got it'));
+}
+function openIntro() {
+  const v = view, req = Posso.REQS[v.hand], last = v.round === v.plan.length;
+  const runs = req.parts.filter(p => p.t === 'run').length;
+  if (isHost) holdBots = true;
+  const first = v.seats[v.turn], firstName = v.turn === v.me ? 'You go' : `${first.name} goes`;
+  const go = () => { closeModal(); if (holdBots) { holdBots = false; broadcast(); } };
+  openModal('intro',
+    h('div', { class: 'intro-hd' }, h('span', { class: 'intro-hand', text: `HAND ${v.round} OF ${v.plan.length}` }), h('span', { class: 'intro-cards', text: `${req.cards} cards each` })),
+    h('h2', { text: last ? 'The last hand!' : 'Your target' }),
+    ...req.parts.map((p, k) => h('div', { class: 'slot ok' },
+      h('div', { class: 'lbl' }, h('span', { text: `${k + 1}. ${p.t === 'set' ? p.n + ' of a kind (same number)' : 'run of ' + p.n + (req.allOut ? ' or more' : '') + ' (one suit, in a row)'}` })),
+      exampleFor(p))),
+    runs > 1 ? h('div', { text: '• Each run must be a different suit.' }) : null,
+    last ? h('div', { text: '• You must go down and out in one go: every card used, no discard.' }) : null,
+    h('div', { text: '• 2s and jokers fill gaps, up to half of any group.' }),
+    h('div', { class: 'sub', text: `${firstName} first.` }),
+    h('button', { class: 'go', onclick: go }, 'Let\'s play'));
+  const m = document.querySelector('.modal'); if (m) m.onclick = e => { if (e.target === m) go(); };
 }
 function openTarget() {
   const v = view, req = Posso.REQS[v.hand], mine = v.hands[v.me] || [], prog = partProgress(mine, req);
@@ -1814,6 +1851,8 @@ $('target').onclick = openTarget;
 $('clearSel').onclick = () => { sel.clear(); renderGame(); };
 $('discardBtn').onclick = () => { if (sel.size !== 1) { toast(sel.size ? 'Pick just one card to discard' : 'Tap the card you want to throw away first'); return; } const [id] = [...sel]; sel.clear(); send({ type: 'discard', id }); };
 $('downBtn').onclick = openGoDown;
+$('resultsBtn').onclick = () => openHandOver();
+$('nextBtn').onclick = () => send({ type: view.phase === 'gameOver' ? 'restart' : 'nextHand' });
 $('scoresBtn').onclick = () => (view.phase === 'handOver' || view.phase === 'gameOver') ? openHandOver() : openScores();
 $('rulesBtn1').onclick = openRules; $('rulesBtn2').onclick = openRules;
 $('startBtn').onclick = () => send({ type: 'start' });
