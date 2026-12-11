@@ -15,7 +15,9 @@
 <meta name="apple-mobile-web-app-title" content="Posso">
 <meta property="og:title" content="Posso: pull up a chair">
 <meta property="og:description" content="Hypercharged Italian rummy for 2–5 players. Tap to join the table.">
-<meta property="og:image" content="https://cianweeresinghe-sudo.github.io/pages-smoke-test/posso/title.jpg">
+<meta property="og:image" content="https://playposso.com/title.jpg">
+<meta property="og:url" content="https://playposso.com/">
+<link rel="canonical" href="https://playposso.com/">
 <meta name="twitter:card" content="summary_large_image">
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <style>/* ================= Posso '86 theme ================= */
@@ -1907,7 +1909,7 @@ function openScores() {
 // Where reports go. On the game's own domain, the Worker (worker/index.js) saves them at /api/feedback.
 // GitHub Pages has no endpoint, so there (or if sending fails) Send falls back to the phone's share sheet.
 // FEEDBACK_EMAIL, if set, opens a pre-filled email instead of the share sheet.
-const FEEDBACK_URL = /(^|\.)github\.io$/.test(location.hostname) ? '' : '/api/feedback';
+const FEEDBACK_URL = /(^|\.)github\.io$/.test(location.hostname) ? 'https://playposso.com/api/feedback' : '/api/feedback';
 const FEEDBACK_EMAIL = '';
 function feedbackContext() {
   const v = view, lines = [`Posso version ${APP_VERSION}`, `Device: ${navigator.userAgent}`, `Screen: ${innerWidth}×${innerHeight}${matchMedia('(display-mode: standalone)').matches ? ' (installed app)' : ''}`];
