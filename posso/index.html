@@ -151,7 +151,14 @@ label.tog input{width:22px;height:22px;margin-top:2px;accent-color:var(--red);bo
 .back{width:60px;height:86px;border:3px solid var(--ink);border-radius:8px;display:flex;align-items:center;justify-content:center;
  background-color:var(--cream2);background-image:linear-gradient(90deg,rgba(200,50,43,.92) 50%,transparent 50%),linear-gradient(rgba(200,50,43,.92) 50%,transparent 50%);background-size:10px 10px;
  box-shadow:inset 0 0 0 4px var(--cream2),0 3px 0 var(--cream),0 6px 0 var(--ink),0 9px 0 rgba(0,0,0,.25)}
-.back span{font:11px var(--pf);background:var(--ink);color:var(--cream2);padding:5px 6px;border-radius:10px}
+.back span{font:11px var(--pf);background:var(--ink);color:var(--cream2);padding:5px 6px;border-radius:10px;text-align:center;line-height:1.15}
+.back span small{display:block;font:7px var(--pf);margin-top:3px;letter-spacing:.5px}
+/* your turn: highlight alternates between stack and pile */
+@keyframes altA{0%,46%{outline-color:var(--gold);box-shadow:0 0 12px 2px rgba(242,193,78,.7)}54%,100%{outline-color:transparent;box-shadow:none}}
+@keyframes altB{0%,46%{outline-color:transparent;box-shadow:none}54%,100%{outline-color:var(--gold);box-shadow:0 0 12px 2px rgba(242,193,78,.7)}}
+.alt-a,.alt-b,.alt-solo{outline:3px solid var(--gold);outline-offset:3px;border-radius:8px}
+.alt-a{animation:altA 2.4s ease-in-out infinite}.alt-b{animation:altB 2.4s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.alt-a,.alt-b{animation:none}}
 #pile .c.big{box-shadow:0 3px 0 var(--cream),0 6px 0 var(--ink)}
 .tap{cursor:pointer}
 .glow{outline:3px solid var(--gold);outline-offset:3px;border-radius:8px}
@@ -247,6 +254,9 @@ label.tog input{width:22px;height:22px;margin-top:2px;accent-color:var(--red);bo
 .iosbrowser #game{padding-bottom:150px}
 .sheet h2{margin:8px 0 0;font:14px/1.4 var(--pf);color:var(--red)}
 .sheet .sub{color:#6b5034}
+.fbkinds{display:flex;gap:6px}.fbkinds button{flex:1;font-size:9px;padding:10px 4px}.fbkinds button.on{background:var(--gold)!important;color:var(--ink)}
+.sheet textarea{width:100%;min-height:120px;font:inherit;padding:8px;border:3px solid var(--ink);border-radius:8px;background:#fffaf0;color:var(--ink);resize:vertical}
+.fbinfo{font-size:15px;color:#6b6157;white-space:pre-wrap;word-break:break-word;background:#efe3c8;padding:6px 8px;border-radius:6px}
 .sheet button.ghost{background:var(--cream);color:var(--ink);border-color:var(--ink)}
 .sheet .row button:not(.primary):not(.gold):not(.go){background:#ecdcb8}
 .slot{padding:8px;min-height:74px;cursor:pointer;background:#fff;border:3px dashed #c9ae84;border-radius:10px}
@@ -347,6 +357,7 @@ table.sc tr.tot td{border-top:3px solid var(--ink);color:var(--red)}
       <button class="gold hidden" id="installBtn">Install Posso</button>
     </div>
     <button class="ghost" id="rulesBtn1">How to play</button>
+    <button class="ghost" id="fbBtn1">Report a bug / feedback</button>
   </div>
 </div>
 
@@ -1267,7 +1278,7 @@ function broadcast() {
 }
 
 const BOT_NAMES = ['Sister Ruth', 'Zio Franco', 'Nonna Pina'];
-const APP_VERSION = '26';
+const APP_VERSION = '27';
 let myAv = store.get('posso-av', 1 + Math.floor(Math.random() * 6));
 let pace = store.get('posso-pace', 1.6);
 function startSolo(name, nBots, espresso) {
@@ -1601,8 +1612,8 @@ function renderGame() {
   requestAnimationFrame(updateMeldScroll);
   // stack & pile
   const canDraw = myTurn && v.phase === 'draw' && !v.posso;
-  $('stackCt').textContent = v.stackCount;
-  $('stack').classList.remove('glow');
+  $('stackCt').replaceChildren(String(v.stackCount), h('small', { text: 'left' }));
+  $('stack').classList.remove('glow', 'alt-a', 'alt-solo');
   $('stack').onclick = canDraw ? () => send({ type: 'draw', from: 'stack' }) : null;
   $('stackN').textContent = 'stack'; $('stackN').classList.toggle('tapme', canDraw);
   const pile = $('pile');
@@ -1612,7 +1623,8 @@ function renderGame() {
   pile.replaceChildren(v.pileTop ? cardEl(v.pileTop, { size: 'big' }) : h('div', { class: 'back', style: 'opacity:.25' }));
   pile.onclick = pileOk ? () => send({ type: 'draw', from: 'pile' }) : dropOk ? doDiscard : null;
   pile.classList.toggle('tap', !!(pileOk || dropOk));
-  if (dropOk && pile.firstChild) pile.firstChild.classList.add('glow', 'tap'); else if (pileOk && pile.firstChild) pile.firstChild.classList.add('tap');
+  if (dropOk && pile.firstChild) pile.firstChild.classList.add('glow', 'tap'); else if (pileOk && pile.firstChild) pile.firstChild.classList.add('tap', 'alt-b');
+  if (canDraw) $('stack').classList.add(pileOk ? 'alt-a' : 'alt-solo');
   $('pileN').textContent = dropOk ? '▲ tap to discard' : v.deadPile ? 'dead card' : 'pile'; $('pileN').classList.toggle('tapme', !!pileOk); $('pileN').classList.toggle('dropme', !!dropOk);
   const canPosso = v.phase === 'draw' && !myTurn && v.pileTop && !v.possoLock && !(v.rules.noPossoDown && v.down[me]) && (!v.posso || ((me - v.turn + v.seats.length) % v.seats.length) < ((v.posso.caller - v.turn + v.seats.length) % v.seats.length));
   $('possoBtn').classList.add('hidden');
@@ -1887,7 +1899,50 @@ function scoreTable(v) {
 }
 function openScores() {
   openModal('scores', h('h2', { text: 'Scores' }), scoreTable(view), h('div', { class: 'sub', style: 'color:#6b6157', text: 'Lowest total after ten hands wins. Over 500 and you\'re in the toilet.' }), h('button', { onclick: closeModal }, 'Close'),
-    h('button', { class: 'ghost', onclick: () => { if (confirm(isHost && code !== 'SOLO' ? 'Leave and close this table for everyone?' : 'Leave this game?')) leaveTable(); } }, 'Leave table'));
+    h('button', { class: 'ghost', onclick: () => { if (confirm(isHost && code !== 'SOLO' ? 'Leave and close this table for everyone?' : 'Leave this game?')) leaveTable(); } }, 'Leave table'),
+    h('button', { class: 'ghost', onclick: openFeedback }, 'Report a bug / feedback'));
+}
+
+// ---------- bugs & feedback ----------
+// Where reports go. Leave both empty to use the phone's share sheet (WhatsApp, Messages, email...).
+// Set FEEDBACK_URL to a form endpoint that accepts a JSON POST, or FEEDBACK_EMAIL to open a pre-filled email.
+const FEEDBACK_URL = '';
+const FEEDBACK_EMAIL = '';
+function feedbackContext() {
+  const v = view, lines = [`Posso version ${APP_VERSION}`, `Device: ${navigator.userAgent}`, `Screen: ${innerWidth}×${innerHeight}${matchMedia('(display-mode: standalone)').matches ? ' (installed app)' : ''}`];
+  try {
+    if (v && v.hand && v.phase !== 'lobby') lines.push(`Game: ${code === 'SOLO' ? 'solo' : 'table ' + code}, ${v.seats.filter(p => !p.phantom).length} players, hand ${v.history.length + 1}, ${v.phase} phase, ${v.turn === v.me ? 'my turn' : v.seats[v.turn].name + "'s turn"}, ${v.counts ? v.counts[v.me] : "?"} cards in hand, ${v.stackCount} left in stack`);
+  } catch (e) {}
+  return lines.join('\n');
+}
+function openFeedback() {
+  let kind = 'Bug';
+  const kinds = h('div', { class: 'fbkinds' });
+  const txt = h('textarea', { placeholder: 'What happened? What did you expect?' });
+  const drawKinds = () => kinds.replaceChildren(...['Bug', 'Idea', 'Other'].map(k => h('button', { class: k === kind ? 'on' : '', onclick: () => { kind = k; drawKinds(); txt.placeholder = k === 'Bug' ? 'What happened? What did you expect?' : 'Tell us...'; } }, k)));
+  const ctx = feedbackContext();
+  drawKinds();
+  const send = async () => {
+    const msg = txt.value.trim();
+    if (!msg) { toast('Write a few words first'); txt.focus(); return; }
+    const name = String(store.get('posso-name', '') || '');
+    const body = `Posso ${kind.toLowerCase()} report${name ? ' from ' + name : ''}\n\n${msg}\n\n---\n${ctx}`;
+    if (FEEDBACK_URL) {
+      try { const r = await fetch(FEEDBACK_URL, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ kind, message: msg, name, details: ctx }) }); if (!r.ok) throw 0; closeModal(); toast('Thanks! Sent.'); return; }
+      catch (e) { toast("Couldn't send right now, so share it instead"); }
+    }
+    if (FEEDBACK_EMAIL) { location.href = `mailto:${FEEDBACK_EMAIL}?subject=${encodeURIComponent('Posso ' + kind)}&body=${encodeURIComponent(body)}`; closeModal(); return; }
+    if (navigator.share) { try { await navigator.share({ title: 'Posso ' + kind, text: body }); closeModal(); toast('Thanks!'); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+    try { await navigator.clipboard.writeText(body); closeModal(); toast('Copied. Paste it into a message to whoever runs your game'); }
+    catch (e) { txt.value = body; txt.select(); toast('Copy this and send it on'); }
+  };
+  openModal('feedback', h('h2', { text: 'Bugs & feedback' }),
+    h('div', { class: 'sub', style: 'color:#6b6157', text: 'Spotted something odd, or have an idea? Your game details are added automatically.' }),
+    kinds, txt,
+    h('div', { class: 'fbinfo', text: ctx }),
+    h('button', { class: 'primary', onclick: send }, 'Send'),
+    h('button', { class: 'ghost', onclick: closeModal }, 'Cancel'));
+  setTimeout(() => txt.focus(), 50);
 }
 
 function openHandOver() {
@@ -2014,6 +2069,7 @@ function openRules() {
     h('div', { class: 'sub', text: 'Over 500 and you\'re in the toilet 🚽' }),
     moreBtn, more,
     h('button', { class: 'primary', onclick: closeModal }, 'Got it'),
+    h('button', { class: 'ghost', onclick: openFeedback }, 'Report a bug / feedback'),
     h('div', { class: 'sub', style: 'text-align:center;font-size:15px', text: `Posso '86 · version ${APP_VERSION}` }));
 }
 
@@ -2074,7 +2130,7 @@ $('downBtn').onclick = openGoDown;
 $('resultsBtn').onclick = () => openHandOver();
 $('nextBtn').onclick = () => send({ type: view.phase === 'gameOver' ? 'restart' : 'nextHand' });
 $('scoresBtn').onclick = () => (view.phase === 'handOver' || view.phase === 'gameOver') ? openHandOver() : openScores();
-$('rulesBtn1').onclick = openRules; $('rulesBtn2').onclick = openRules;
+$('rulesBtn1').onclick = openRules; $('fbBtn1').onclick = openFeedback; $('rulesBtn2').onclick = openRules;
 $('startBtn').onclick = () => send({ type: 'start' });
 $('leaveBtn').onclick = () => { if (!isHost || confirm('Close this table for everyone?')) leaveTable(); };
 $('shareBtn').onclick = async () => {
