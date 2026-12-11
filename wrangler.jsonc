@@ -1,10 +1,18 @@
 // Cloudflare Workers config: serves only the Posso game (the posso/ folder)
 // on its own domain. GitHub Pages keeps serving the whole repo as before.
+// worker/index.js adds /api/feedback (bug reports); everything else is the static game.
 {
   "name": "posso",
   "compatibility_date": "2026-12-11",
+  "main": "./worker/index.js",
   "assets": {
     "directory": "./posso",
-    "not_found_handling": "404-page"
-  }
+    "binding": "ASSETS",
+    "not_found_handling": "404-page",
+    "run_worker_first": ["/api/*"]
+  },
+  // Storage for bug/feedback reports. No id: Wrangler creates the namespace on first deploy.
+  "kv_namespaces": [{ "binding": "FEEDBACK" }]
+  // To email each report to you, once the domain is onboarded to Cloudflare Email Service,
+  // add:  "send_email": [{ "name": "EMAIL" }]   and set FEEDBACK_TO / FEEDBACK_FROM (see worker/index.js).
 }

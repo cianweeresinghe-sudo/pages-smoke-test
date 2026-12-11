@@ -1904,9 +1904,10 @@ function openScores() {
 }
 
 // ---------- bugs & feedback ----------
-// Where reports go. Leave both empty to use the phone's share sheet (WhatsApp, Messages, email...).
-// Set FEEDBACK_URL to a form endpoint that accepts a JSON POST, or FEEDBACK_EMAIL to open a pre-filled email.
-const FEEDBACK_URL = '';
+// Where reports go. On the game's own domain, the Worker (worker/index.js) saves them at /api/feedback.
+// GitHub Pages has no endpoint, so there (or if sending fails) Send falls back to the phone's share sheet.
+// FEEDBACK_EMAIL, if set, opens a pre-filled email instead of the share sheet.
+const FEEDBACK_URL = /(^|\.)github\.io$/.test(location.hostname) ? '' : '/api/feedback';
 const FEEDBACK_EMAIL = '';
 function feedbackContext() {
   const v = view, lines = [`Posso version ${APP_VERSION}`, `Device: ${navigator.userAgent}`, `Screen: ${innerWidth}×${innerHeight}${matchMedia('(display-mode: standalone)').matches ? ' (installed app)' : ''}`];
