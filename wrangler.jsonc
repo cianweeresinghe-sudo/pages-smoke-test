@@ -1,0 +1,10 @@
+// Cloudflare Workers config: serves only the Posso game (the posso/ folder)
+// on its own domain. GitHub Pages keeps serving the whole repo as before.
+{
+  "name": "posso",
+  "compatibility_date": "2026-12-11",
+  "assets": {
+    "directory": "./posso",
+    "not_found_handling": "404-page"
+  }
+}

@@ -7,3 +7,7 @@ build_dir: .
 # Notes:
 # - This repo is intended to deploy via GitHub Pages.
 # - If you later switch providers, change `method` and fields accordingly.
+
+# Posso is also deployed to Cloudflare Workers from wrangler.jsonc (repo root),
+# which serves only the posso/ folder at the game's own domain. Every push to
+# main redeploys it automatically once the repo is connected in Cloudflare.
