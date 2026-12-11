@@ -1,0 +1,27 @@
+/* Posso guide pages: readable articles in the '86 café look */
+:root{--felt:#1f5a3d;--felt3:#123b28;--cream:#f4e6c4;--cream2:#fff6e0;--ink:#1c120c;--red:#c8322b;--mus:#e8b52f;--gold:#f2c14e}
+*{box-sizing:border-box}
+html{background:var(--felt)}
+body{margin:0;color:var(--ink);font:18px/1.6 Georgia,"Iowan Old Style","Palatino Linotype",serif;background:var(--felt)}
+.awning{height:12px;background:repeating-linear-gradient(90deg,var(--red) 0 16px,var(--cream) 16px 32px);border-bottom:3px solid var(--ink)}
+header.top{max-width:760px;margin:0 auto;padding:14px 18px;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between}
+header.top .brand{font:14px/1 "Press Start 2P",monospace;color:var(--gold);text-decoration:none;letter-spacing:1px}
+header.top nav{display:flex;flex-wrap:wrap;gap:6px 14px;font:15px/1.3 system-ui,sans-serif}
+header.top nav a{color:var(--cream);text-decoration:none}
+header.top nav a:hover,header.top nav a[aria-current]{color:var(--gold);text-decoration:underline}
+main{max-width:760px;margin:0 auto 24px;background:var(--cream2);border:3px solid var(--ink);border-radius:12px;padding:22px 24px 28px;box-shadow:0 5px 0 var(--ink)}
+.crumbs{font:14px system-ui,sans-serif;color:#6b5a44;margin-bottom:8px}.crumbs a{color:#6b5a44}
+h1{font:22px/1.4 "Press Start 2P",monospace;color:var(--red);margin:6px 0 14px}
+h2{font:15px/1.5 "Press Start 2P",monospace;color:var(--felt);margin:30px 0 10px}
+h3{font:700 19px/1.4 system-ui,sans-serif;margin:20px 0 6px}
+a{color:#9e2520}
+.lede{font-size:20px}
+table{border-collapse:collapse;width:100%;margin:10px 0;font:16px/1.4 system-ui,sans-serif}
+th,td{border:2px solid var(--ink);padding:6px 9px;text-align:left;vertical-align:top}
+th{background:var(--cream)}
+.cta{display:inline-block;margin:10px 0;padding:12px 18px;background:var(--red);color:var(--cream2);border:3px solid var(--ink);border-radius:8px;box-shadow:0 3px 0 var(--ink);font:11px/1.2 "Press Start 2P",monospace;text-decoration:none;text-transform:uppercase}
+.box{background:var(--cream);border:2px solid var(--ink);border-radius:8px;padding:10px 14px;margin:14px 0}
+li{margin:4px 0}
+footer{max-width:760px;margin:0 auto;padding:0 18px 30px;color:var(--cream);font:14px/1.6 system-ui,sans-serif}
+footer a{color:var(--gold)}
+@media (max-width:520px){main{border-radius:0;border-left:0;border-right:0;padding:18px 16px}h1{font-size:17px}h2{font-size:13px}}
