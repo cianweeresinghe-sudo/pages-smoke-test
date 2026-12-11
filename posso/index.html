@@ -8,17 +8,27 @@
 <meta name="theme-color" content="#1f5a3d">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
-<title>Posso</title>
+<title>Posso: Play Italian Rummy Online Free with Friends | Card Game</title>
+<meta name="description" content="Play Posso free in your browser: a fast Italian rummy card game for 2–5 players. Build sets and runs, shout “Posso?” to grab the discard, and play friends or bots. No download, no sign-up.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" type="image/png" href="icon.png">
 <meta name="apple-mobile-web-app-title" content="Posso">
+<meta property="og:site_name" content="Posso">
+<meta property="og:type" content="website">
 <meta property="og:title" content="Posso: pull up a chair">
 <meta property="og:description" content="Hypercharged Italian rummy for 2–5 players. Tap to join the table.">
 <meta property="og:image" content="https://playposso.com/title.jpg">
 <meta property="og:url" content="https://playposso.com/">
 <link rel="canonical" href="https://playposso.com/">
 <meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@graph":[
+{"@type":"WebSite","@id":"https://playposso.com/#site","url":"https://playposso.com/","name":"Posso","description":"Play Posso, the Italian rummy card game, free online."},
+{"@type":["VideoGame","WebApplication"],"@id":"https://playposso.com/#game","url":"https://playposso.com/","name":"Posso","alternateName":"Posso '86","description":"A free online rummy card game for 2 to 5 players. Ten hands of sets and runs with wild 2s and jokers, and the Posso call to buy the discard out of turn. Play friends by invite code or solo against bots.","genre":["Card game","Rummy","Contract rummy"],"gamePlatform":"Web browser","applicationCategory":"GameApplication","operatingSystem":"Any (web browser, installable app)","playMode":["MultiPlayer","SinglePlayer"],"numberOfPlayers":{"@type":"QuantitativeValue","minValue":2,"maxValue":5},"inLanguage":"en","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"image":"https://playposso.com/title.jpg","isPartOf":{"@id":"https://playposso.com/#site"}}
+]}
+</script>
+
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <style>/* ================= Posso '86 theme ================= */
 :root{
@@ -37,6 +47,7 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
  background-size:5px 5px,7px 7px;background-position:0 0,2px 3px}
 img{image-rendering:auto}
 .hidden{display:none!important}
+.guides{text-align:center;font-size:17px;line-height:1.5;color:#cfe3d3}.guides a{color:var(--gold)}
 .gingham{background-color:var(--cream);background-image:linear-gradient(90deg,rgba(200,50,43,.9) 50%,transparent 50%),linear-gradient(rgba(200,50,43,.9) 50%,transparent 50%);background-size:20px 20px}
 .awning{height:10px;background:repeating-linear-gradient(90deg,var(--red) 0 14px,var(--cream) 14px 28px);border-bottom:3px solid var(--ink)}
 .tablecloth{height:18px;background-color:var(--cream);background-image:linear-gradient(90deg,rgba(200,50,43,.95) 50%,transparent 50%),linear-gradient(rgba(200,50,43,.95) 50%,transparent 50%);background-size:16px 16px;border-top:3px solid var(--ink)}
@@ -336,7 +347,7 @@ table.sc tr.tot td{border-top:3px solid var(--ink);color:var(--red)}
 <div id="home" class="screen">
   <img class="corner-orange" src="art/orange.webp" alt="">
   <div class="center">
-    <img class="logo" src="art/logo.webp" alt="Posso '86" width="900" height="347">
+    <h1 style="margin:0;font-size:inherit;line-height:0"><img class="logo" src="art/logo.webp" alt="Posso: the Italian rummy card game" width="900" height="347"></h1>
     <div class="tagline">IL GIOCO DI CARTE ITALIANO · 2–5 PLAYERS</div>
     <div class="regulars"><img src="art/av-ruth.webp" alt="Sister Ruth"><img src="art/av-franco.webp" alt="Zio Franco"><img src="art/av-pina.webp" alt="Nonna Pina"></div>
     <div id="cup" class="hidden"></div>
@@ -360,6 +371,7 @@ table.sc tr.tot td{border-top:3px solid var(--ink);color:var(--red)}
     </div>
     <button class="ghost" id="rulesBtn1">How to play</button>
     <button class="ghost" id="fbBtn1">Report a bug / feedback</button>
+    <nav class="guides" aria-label="Guides"><a href="how-to-play/">Posso rules</a> · <a href="strategy/">Strategy</a> · <a href="rummy-rules/">Rummy rules</a> · <a href="rummy-variants/">Rummy games</a> · <a href="family-card-games/">Family card games</a></nav>
   </div>
 </div>
 
